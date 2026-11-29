@@ -115,9 +115,17 @@ func (c *Client) Learn(ctx context.Context, raw io.Reader, spam bool) error {
 		return nil
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return errors.New("rspamd learn: wrong RSPAMD_PASSWORD")
-	default:
-		return fmt.Errorf("rspamd learn: status %d", res.StatusCode)
 	}
+	// Rspamd explains in the body. A 404 "already learned" for every message
+	// usually means it cannot reach Redis (see deploy/rspamd/entrypoint.sh).
+	var answer struct {
+		Error string `json:"error"`
+	}
+	_ = json.NewDecoder(io.LimitReader(res.Body, 64<<10)).Decode(&answer)
+	if answer.Error != "" {
+		return fmt.Errorf("rspamd learn: status %d: %s", res.StatusCode, answer.Error)
+	}
+	return fmt.Errorf("rspamd learn: status %d", res.StatusCode)
 }
 
 // CheckStored scores the raw message the worker stored under key.

@@ -53,6 +53,11 @@ func (f *fakeRspamd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
+		if string(body) == "broken" {
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"error":"cannot reach redis"}`)
+			return
+		}
 		kind := strings.TrimPrefix(r.URL.Path, "/learn")
 		if f.learned[string(body)] == kind {
 			w.WriteHeader(http.StatusAlreadyReported) // 208
@@ -112,6 +117,11 @@ func TestLearnStored(t *testing.T) {
 	// Not spam after all.
 	if n := c.LearnStored(ctx, []string{"raw/spam"}, false); n != 1 || f.learned["Subject: free bitcoin"] != "ham" {
 		t.Fatalf("ham: %d %v", n, f.learned)
+	}
+
+	// Rspamd's own reason reaches the log.
+	if err := c.Learn(ctx, strings.NewReader("broken"), true); err == nil || !strings.Contains(err.Error(), "cannot reach redis") {
+		t.Fatalf("404 reason: %v", err)
 	}
 
 	wrong, _, _ := setup(t, "nope")

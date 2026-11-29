@@ -39,7 +39,7 @@ set environment variables:
    | Variable | Value |
    | --- | --- |
    | `RSPAMD_PASSWORD` | A long random value: `openssl rand -hex 24` |
-   | `RSPAMD_REDIS` | Redis as `host:port`, for example `redis:6379` |
+   | `RSPAMD_REDIS` | Redis as `host:port` (`redis:6379`) or a URL (`redis://default:password@redis:6379`) |
    | `RSPAMD_REDIS_PASSWORD` | Only if that Redis has a password |
 
 3. On **Mails**, set these and redeploy it (`rspamd` is the name your

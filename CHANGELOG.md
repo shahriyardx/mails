@@ -11,6 +11,10 @@ All notable changes are listed here. The format follows
 - The spam filter image is now a tag of the Mails package:
   `ghcr.io/shahriyardx/mails:rspamd-<version>` (and `mails:rspamd`), instead
   of the separate `mails-rspamd` package. Same image.
+- The spam filter image takes `RSPAMD_REDIS` as a `redis://` URL too, waits
+  for Redis to resolve before it starts (Rspamd reads the address once, and
+  a bad one broke learning until a restart), and stops with a clear message
+  if it never does. Mails logs Rspamd's own reason when learning fails.
 
 ## [0.3.6] - 2026-11-30
 
