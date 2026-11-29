@@ -42,6 +42,17 @@ until getent hosts "$host" >/dev/null 2>&1; do
   fi
   sleep 2
 done
+# The private resolver for blocklists, started first. A check that it came
+# up: if it cannot start, stop here rather than run Rspamd with no DNS.
+/usr/sbin/unbound-checkconf /etc/rspamd/unbound.conf >/dev/null || exit 1
+/usr/sbin/unbound -d -c /etc/rspamd/unbound.conf &
+unbound_pid=$!
+sleep 2
+if ! kill -0 "$unbound_pid" 2>/dev/null; then
+  echo "unbound (the DNS resolver for blocklists) did not start" >&2
+  exit 1
+fi
+
 set -- /usr/bin/rspamd -f \
   --var=CONTROLLER_PASSWORD="$RSPAMD_PASSWORD" \
   --var=REDIS_SERVERS="$redis" \

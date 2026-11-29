@@ -6,6 +6,27 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-11-30
+
+Upgrading: redeploy the spam filter (`mails:rspamd` or `mails:rspamd-0.3.8`).
+Mails itself has no changes.
+
+### Added
+
+- The spam filter image runs its own small DNS resolver (Unbound, about
+  5 MB), so DNS blocklists such as Spamhaus and DNSWL answer. Behind a big
+  public resolver they refused every lookup and Rspamd switched them off.
+
+### Changed
+
+- The spam filter no longer loads the fasttext language model, saving about
+  60 MB; Rspamd's trigram language detection takes over.
+
+### Fixed
+
+- Memory figures in the docs: Rspamd uses about 300 MB once running, not
+  90 MB (the earlier figure was measured before it finished starting).
+
 ## [0.3.7] - 2026-11-30
 
 Upgrading: deploy `mails:0.3.7` and redeploy the spam filter (`mails:rspamd`).
@@ -309,7 +330,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/shahriyardx/mails/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/shahriyardx/mails/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/shahriyardx/mails/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/shahriyardx/mails/compare/v0.3.4...v0.3.5

@@ -35,7 +35,7 @@ services:
 
   # Spam filtering, behind the "spam" profile: add `--profile spam`, then set
   # RSPAMD_URL, RSPAMD_CONTROLLER_URL and RSPAMD_PASSWORD in .env (see
-  # docs: Spam filtering). About 90 MB with Redis. Ports are bound to
+  # docs: Spam filtering). About 300 MB with Redis. Ports are bound to
   # localhost only, for `go run` in development; the controller needs the
   # password either way.
   rspamd:

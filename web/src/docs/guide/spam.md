@@ -90,8 +90,8 @@ set environment variables:
    This learns your Spam folder as spam, and Inbox and Archive as not spam,
    up to 300 of each (`--limit=N` to change). Running it again is safe.
 
-The settings are in `deploy/rspamd/local.d`, built into the image. Rspamd and
-Redis use about 90 MB of memory together. In compose, Redis is capped at
+The settings are in `deploy/rspamd/local.d`, built into the image. Rspamd uses
+about 300 MB of memory, Redis a few MB. In compose, Redis is capped at
 64 MB.
 
 ## Teaching it
@@ -138,8 +138,9 @@ Mail still arrives. It goes to the Inbox unscored, and the server log says
 - **Where it decides.** Rspamd's own actions decide: `add header`,
   `rewrite subject` and `reject` mean Spam; `greylist` and `no action` mean
   Inbox. The rounded score is kept on each message (`spam_score`).
-- **Blocklists and DNS.** Some blocklists (Spamhaus, SURBL) refuse lookups
-  that come through big public DNS resolvers. If your server uses one, those
-  checks are skipped and the rest still work.
+- **Blocklists and DNS.** Blocklists such as Spamhaus refuse lookups relayed
+  by big public DNS resolvers. The image runs its own small resolver
+  (Unbound, about 5 MB) and asks the root servers directly, so they answer.
+  Spamhaus is free for low-volume, non-commercial use.
 - **Privacy.** Your mail goes only to the Rspamd container on your own
   server. Rspamd does not send it anywhere.
