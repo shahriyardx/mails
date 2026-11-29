@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-11-30
+
+Upgrading: nothing changes until you set `RSPAMD_URL`. To turn spam
+filtering on, follow **Docs → Spam filtering** (password, the `spam`
+compose profile, then `mails spam-train`).
+
 ### Added
 
 - Spam filtering with Rspamd (opt-in). Every received message is scored;
@@ -266,7 +272,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/shahriyardx/mails/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/shahriyardx/mails/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/shahriyardx/mails/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/shahriyardx/mails/compare/v0.3.1...v0.3.2
