@@ -20,7 +20,8 @@ Spam.
 ## Turning it on
 
 There are two ways, depending on how you run Mails. Both use the same
-Rspamd image, `ghcr.io/shahriyardx/mails-rspamd`, with the settings built in.
+Rspamd image, `ghcr.io/shahriyardx/mails:rspamd-<version>` (the `rspamd`
+tags of the Mails package), with the settings built in.
 
 ### On a platform that runs images
 
@@ -29,8 +30,9 @@ set environment variables:
 
 1. Deploy **Redis**: the image `redis:8.2-alpine`, or a Redis your platform
    provides. It stores what the filter learns. A few MB.
-2. Deploy **Rspamd**: the image `ghcr.io/shahriyardx/mails-rspamd`, with the
-   same version as Mails. Do not publish its ports. Set:
+2. Deploy **Rspamd**: the image `ghcr.io/shahriyardx/mails:rspamd-<version>`,
+   with the same version as Mails (for example `mails:rspamd-0.3.6` next to
+   `mails:0.3.6`). Do not publish its ports. Set:
 
    | Variable | Value |
    | --- | --- |

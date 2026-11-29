@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The spam filter image is now a tag of the Mails package:
+  `ghcr.io/shahriyardx/mails:rspamd-<version>` (and `mails:rspamd`), instead
+  of the separate `mails-rspamd` package. Same image.
+
 ## [0.3.6] - 2026-11-30
 
 Upgrading: nothing to do for Mails itself. To run the spam filter on a

@@ -40,10 +40,10 @@ services:
   # password either way.
   rspamd:
     # Rspamd 3.14 with deploy/rspamd/local.d built in (deploy/rspamd/Dockerfile).
-    # Released as ghcr.io/shahriyardx/mails-rspamd for platforms that only
+    # Released as ghcr.io/shahriyardx/mails:rspamd-<version> for platforms that only
     # run images.
     build: ./deploy/rspamd
-    image: ghcr.io/shahriyardx/mails-rspamd:latest
+    image: ghcr.io/shahriyardx/mails:rspamd
     container_name: mails-rspamd
     restart: unless-stopped
     environment:

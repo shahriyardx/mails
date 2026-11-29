@@ -18,7 +18,6 @@ VERSION="${1:-${VERSION:-}}"
 VERSION="${VERSION#v}"
 TAG="v$VERSION"
 IMAGE="${IMAGE:-ghcr.io/shahriyardx/mails}"
-SPAM_IMAGE="${SPAM_IMAGE:-$IMAGE-rspamd}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist/release"
 cd "$ROOT"
@@ -94,14 +93,18 @@ if [ "${DRY_RUN:-}" = 1 ]; then
   ls -1 "$OUT"
   exit 0
 fi
-image_tags() { # image -> -t flags: the version, and latest + minor unless a pre-release
-  printf -- '-t\n%s:%s\n' "$1" "$VERSION"
-  case "$VERSION" in *-*) ;; *) printf -- '-t\n%s:latest\n-t\n%s:%s\n' "$1" "$1" "${VERSION%.*}" ;; esac
+# The spam filter is the same package with an "rspamd" tag prefix:
+# mails:0.3.6 / mails:latest, and mails:rspamd-0.3.6 / mails:rspamd.
+image_tags() { # tag prefix ("" or "rspamd-") -> -t flags: the version, plus latest and minor unless a pre-release
+  local latest="${1:-}latest"
+  [ -n "$1" ] && latest="${1%-}"
+  printf -- '-t\n%s:%s%s\n' "$IMAGE" "$1" "$VERSION"
+  case "$VERSION" in *-*) ;; *) printf -- '-t\n%s:%s\n-t\n%s:%s%s\n' "$IMAGE" "$latest" "$IMAGE" "$1" "${VERSION%.*}" ;; esac
 }
-mapfile -t tags < <(image_tags "$IMAGE")
+mapfile -t tags < <(image_tags "")
 docker buildx build --builder mails-builder --platform linux/amd64,linux/arm64 -f Dockerfile.release \
   "${tags[@]}" --push "$OUT/image"
-mapfile -t spam_tags < <(image_tags "$SPAM_IMAGE")
+mapfile -t spam_tags < <(image_tags "rspamd-")
 docker buildx build --builder mails-builder --platform linux/amd64,linux/arm64 \
   "${spam_tags[@]}" --push deploy/rspamd
 
@@ -111,7 +114,7 @@ if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
   git push -q origin "$TAG"
 fi
 notes="$(awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md)
-Images: \`$IMAGE:$VERSION\`, \`$SPAM_IMAGE:$VERSION\` (spam filter)"
+Images: \`$IMAGE:$VERSION\`, and \`$IMAGE:rspamd-$VERSION\` for the spam filter"
 if gh release view "$TAG" >/dev/null 2>&1; then
   gh release edit "$TAG" --notes "$notes" >/dev/null
 else
@@ -119,4 +122,4 @@ else
 fi
 gh release upload "$TAG" "$OUT"/*.tar.gz "$OUT/checksums.txt" "$OUT"/*.zip --clobber
 
-say "Done: $TAG, images $IMAGE:$VERSION and $SPAM_IMAGE:$VERSION"
+say "Done: $TAG, images $IMAGE:$VERSION and $IMAGE:rspamd-$VERSION"
