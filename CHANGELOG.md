@@ -6,6 +6,24 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-11-29
+
+Upgrading: install the new extension zip from this release. Click **Reload**
+in Mails when it offers the new version.
+
+### Changed
+
+- New browser extension popup: the folder as a title with the mailbox picker
+  under it, an always-visible search box (`/` jumps to it), tabs that fit
+  (Archive, Spam and Trash are in a menu), square avatars, a bar on unread
+  mail, and a footer with the unread count and a **Write** button.
+- Avatar colours never come out muddy olive, in the app and the extension.
+
+### Added
+
+- `?compose=1` on a mail page opens a new message. The extension's
+  **Write** button uses it.
+
 ## [0.3.3] - 2026-11-27
 
 Upgrading: nothing to do. Click **Reload** when Mails offers the new version.
@@ -239,7 +257,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/shahriyardx/mails/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/shahriyardx/mails/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/shahriyardx/mails/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/shahriyardx/mails/compare/v0.3.0...v0.3.1
