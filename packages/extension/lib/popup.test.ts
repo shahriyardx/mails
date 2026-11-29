@@ -35,6 +35,7 @@ const settings = { baseUrl: "https://mail.test", apiKey: "k", watchAll: true, ma
 vi.mock("@/lib/hooks", () => ({
   useSettings: () => ({ settings, update: vi.fn() }),
   useDebounced: <T>(value: T) => value,
+  useUnread: () => 3,
   refreshBadge: vi.fn(),
   openTab: vi.fn(),
 }));

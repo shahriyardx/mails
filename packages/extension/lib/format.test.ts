@@ -32,5 +32,10 @@ describe("avatar", () => {
     expect(hueFor("Ada@X.test")).toBe(hueFor("ada@x.test"));
     expect(hueFor("ada@x.test")).toBeGreaterThanOrEqual(0);
     expect(hueFor("ada@x.test")).toBeLessThan(360);
+    // Never the muddy olive band.
+    for (let i = 0; i < 500; i++) {
+      const hue = hueFor(`sender${i}@x.test`);
+      expect(hue < 60 || hue >= 140).toBe(true);
+    }
   });
 });

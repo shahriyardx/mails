@@ -1,5 +1,6 @@
-import { Button, Chip, EmptyState, Icon, IconButton, Logo, RowSkeleton } from "@/components/kit";
+import { Button, EmptyState, Icon, IconButton, Logo, RowSkeleton } from "@/components/kit";
 import { MailboxPicker } from "@/components/mailbox-picker";
+import { Menu } from "@/components/menu";
 import { ThreadRow } from "@/components/thread-row";
 import { ThreadView } from "@/components/thread-view";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@/lib/api";
 import { cacheList, cacheMailboxes, cachedList, cachedMailboxes } from "@/lib/cache";
 import { cx, dayGroup } from "@/lib/format";
-import { openTab, refreshBadge, useDebounced, useSettings } from "@/lib/hooks";
+import { openTab, refreshBadge, useDebounced, useSettings, useUnread } from "@/lib/hooks";
 import { isConnected, watchesNothing } from "@/lib/settings";
 import { useTheme } from "@/lib/theme";
 import {
@@ -44,8 +45,8 @@ export function App({ inTab }: { inTab: boolean }) {
 
   const [view, setView] = useState<View>("inbox");
   const [search, setSearch] = useState("");
-  const [searching, setSearching] = useState(false);
   const term = useDebounced(search);
+  const unread = useUnread();
 
   const [threads, setThreads] = useState<ApiThread[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -350,7 +351,7 @@ export function App({ inTab }: { inTab: boolean }) {
             return (
               <div key={thread.id}>
                 {heading ? (
-                  <div className="px-5 pt-3 pb-1 font-display text-xs font-semibold text-soft-foreground">
+                  <div className="px-5 pt-3.5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
                     {group}
                   </div>
                 ) : null}
@@ -386,7 +387,7 @@ export function App({ inTab }: { inTab: boolean }) {
 
   const list = (
     <div className="flex h-full min-h-0 flex-col">
-      <ViewTabs view={view} onChange={setView} />
+      <ViewTabs view={view} unread={unread} onChange={setView} />
       {rows}
     </div>
   );
@@ -454,27 +455,44 @@ export function App({ inTab }: { inTab: boolean }) {
 
   return (
     <div className="flex h-full flex-col bg-background">
-      <Header
-        inTab={inTab}
-        searching={searching}
-        search={search}
-        onSearch={setSearch}
-        onSearching={setSearching}
-        onRefresh={() => {
-          void load();
-          refreshBadge();
-        }}
-        loading={loading}
-        mailboxes={mailboxes}
-        watchAll={settings.watchAll}
-        chosen={settings.mailboxIds}
-        onChoose={(choice) => void update(choice)}
-        onOpenApp={() => openTab(`${settings.baseUrl}/mail/all/inbox`)}
-      />
+      {openId ? null : (
+        <Header
+          view={view}
+          inTab={inTab}
+          search={search}
+          onSearch={setSearch}
+          onRefresh={() => {
+            void load();
+            refreshBadge();
+          }}
+          loading={loading}
+          mailboxes={mailboxes}
+          watchAll={settings.watchAll}
+          chosen={settings.mailboxIds}
+          onChoose={(choice) => void update(choice)}
+          onOpenApp={() => openTab(`${settings.baseUrl}/mail/all/inbox`)}
+        />
+      )}
 
       <div className="min-h-0 flex-1">
         {openId ? <div className="h-full animate-fade-in">{reading}</div> : list}
       </div>
+
+      {openId ? null : (
+        <footer className="flex h-12 shrink-0 items-center gap-3 border-t border-border px-4">
+          <span className="text-[12.5px] text-muted-foreground">
+            {unread === null ? "" : unread === 0 ? "All read" : `${unread} unread`}
+          </span>
+          <Button
+            variant="primary"
+            icon="edit"
+            className="ml-auto"
+            onClick={() => openTab(`${settings.baseUrl}/mail/all/inbox?compose=1`)}
+          >
+            Write
+          </Button>
+        </footer>
+      )}
     </div>
   );
 }
@@ -482,30 +500,33 @@ export function App({ inTab }: { inTab: boolean }) {
 /* ------------------------------------------------------------------ header */
 
 interface HeaderProps {
+  view: View;
   inTab: boolean;
-  searching: boolean;
   search: string;
   loading: boolean;
   mailboxes: ApiMailbox[];
   watchAll: boolean;
   chosen: string[];
   onSearch: (value: string) => void;
-  onSearching: (value: boolean) => void;
   onChoose: (choice: { watchAll: boolean; mailboxIds?: string[] }) => void;
   onRefresh: () => void;
   onOpenApp: () => void;
 }
 
+/**
+ * The popup's top: the view as a big title with the mailbox picker under it,
+ * two buttons (open Mails, and a menu for the rest), then a search box that
+ * is always there. "/" jumps to it, Escape clears it.
+ */
 function Header({
+  view,
   inTab,
-  searching,
   search,
   loading,
   mailboxes,
   watchAll,
   chosen,
   onSearch,
-  onSearching,
   onChoose,
   onRefresh,
   onOpenApp,
@@ -513,72 +534,99 @@ function Header({
   const box = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (searching) box.current?.focus();
-  }, [searching]);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.target instanceof HTMLInputElement) return;
+      event.preventDefault();
+      box.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2">
-      {searching ? (
-        <>
-          <Icon name="search" className="ml-1.5 text-muted-foreground" />
-          <input
-            ref={box}
-            value={search}
-            onChange={(event) => onSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                onSearch("");
-                onSearching(false);
-              }
-            }}
-            placeholder="Search mail"
-            aria-label="Search mail"
-            className="h-8 min-w-0 flex-1 bg-transparent px-1 text-sm outline-none placeholder:text-muted-foreground"
-          />
-          <IconButton
-            icon="close"
-            label="Close search"
-            onClick={() => {
-              onSearch("");
-              onSearching(false);
-            }}
-          />
-        </>
-      ) : (
-        <>
-          <span className="mr-1 ml-2 flex items-center gap-2.5">
-            <Logo />
-            <span className="font-display text-[16px] font-bold tracking-[-0.02em]">Mails</span>
-          </span>
-
+    <header className="shrink-0">
+      <div className="flex items-center gap-3 pt-3.5 pr-3 pb-2.5 pl-4">
+        {/* As tall as the title and picker beside it, so the mark never looks smaller than the text. */}
+        <span className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-accent-soft">
+          <Logo className="size-5.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-[18px] leading-[1.1] font-bold tracking-[-0.015em]">
+            {VIEW_LABEL[view]}
+          </h1>
           {mailboxes.length > 1 ? (
-            <MailboxPicker
-              mailboxes={mailboxes}
-              watchAll={watchAll}
-              chosen={chosen}
-              onChoose={onChoose}
-            />
-          ) : null}
-
-          <div className="ml-auto flex items-center gap-0.5">
-            <IconButton icon="search" label="Search" onClick={() => onSearching(true)} />
-            <IconButton icon="refresh" label="Refresh" spin={loading} onClick={onRefresh} />
-            {!inTab ? (
-              <IconButton
-                icon="open_in_full"
-                label="Open in a tab"
-                onClick={() => openTab(`${browser.runtime.getURL("/popup.html")}?tab=1`)}
+            <div className="-mt-1 -mb-1 -ml-2">
+              <MailboxPicker
+                mailboxes={mailboxes}
+                watchAll={watchAll}
+                chosen={chosen}
+                onChoose={onChoose}
               />
-            ) : null}
-            <IconButton icon="open_in_new" label="Open Mails" onClick={onOpenApp} />
+            </div>
+          ) : null}
+        </div>
+
+        <IconButton icon="open_in_new" label="Open Mails" onClick={onOpenApp} />
+        <Menu
+          trigger={({ open, toggle }) => (
             <IconButton
-              icon="settings"
-              label="Settings"
-              onClick={() => void browser.runtime.openOptionsPage()}
+              icon="more_vert"
+              label="More"
+              aria-expanded={open}
+              onClick={toggle}
             />
-          </div>
-        </>
-      )}
+          )}
+          items={[
+            { icon: "refresh", label: loading ? "Refreshing…" : "Refresh", onSelect: onRefresh },
+            ...(inTab
+              ? []
+              : [
+                  {
+                    icon: "open_in_full",
+                    label: "Open in a tab",
+                    onSelect: () => openTab(`${browser.runtime.getURL("/popup.html")}?tab=1`),
+                  },
+                ]),
+            {
+              icon: "settings",
+              label: "Settings",
+              onSelect: () => void browser.runtime.openOptionsPage(),
+            },
+          ]}
+        />
+      </div>
+
+      <label className="mx-3 mb-1 flex h-9 items-center gap-2 rounded-[10px] bg-surface px-3 focus-within:shadow-[inset_0_0_0_1px_var(--ring)]">
+        <Icon name="search" size={18} className="text-muted-foreground" />
+        <input
+          ref={box}
+          value={search}
+          onChange={(event) => onSearch(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && search) {
+              event.preventDefault();
+              onSearch("");
+            }
+          }}
+          placeholder="Search mail"
+          aria-label="Search mail"
+          className="h-full min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground"
+        />
+        {search ? (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => onSearch("")}
+            className="grid shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        ) : (
+          <kbd className="rounded-[5px] border border-border px-1.5 font-mono text-[11px] text-muted-foreground">
+            /
+          </kbd>
+        )}
+      </label>
     </header>
   );
 }
@@ -734,15 +782,85 @@ function TopBar({
 
 /* ------------------------------------------------------------------- views */
 
-function ViewTabs({ view, onChange }: { view: View; onChange: (value: View) => void }) {
+/** The four views that get a tab; the rest sit in the "more" menu. */
+const MAIN_VIEWS: View[] = ["inbox", "unread", "starred", "sent"];
+
+/**
+ * Underlined tabs: four that always fit in 400 pixels, then a menu for
+ * Archive, Spam and Trash. When one of those is open it takes the menu's
+ * place, underlined, so you can see where you are.
+ */
+function ViewTabs({
+  view,
+  unread,
+  onChange,
+}: {
+  view: View;
+  unread: number | null;
+  onChange: (value: View) => void;
+}) {
+  const extra = VIEWS.filter((entry) => !MAIN_VIEWS.includes(entry));
+  const inExtra = extra.includes(view);
+
   return (
-    <div className="flex shrink-0 gap-1.5 overflow-x-auto px-4 pt-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {VIEWS.map((entry) => (
-        <Chip key={entry} active={entry === view} onClick={() => onChange(entry)}>
+    <div role="tablist" className="mx-3 flex shrink-0 items-center gap-0.5 border-b border-border">
+      {MAIN_VIEWS.map((entry) => (
+        <Tab key={entry} active={entry === view} onClick={() => onChange(entry)}>
           {VIEW_LABEL[entry]}
-        </Chip>
+          {entry === "inbox" && unread ? (
+            <span className="ml-1 font-mono text-[11px] text-accent">{unread}</span>
+          ) : null}
+        </Tab>
       ))}
+      <div className="ml-auto">
+        <Menu
+          items={extra.map((entry) => ({
+            icon: VIEW_ICON[entry],
+            label: VIEW_LABEL[entry],
+            current: entry === view,
+            onSelect: () => onChange(entry),
+          }))}
+          trigger={({ open, toggle }) =>
+            inExtra ? (
+              <Tab active onClick={toggle}>
+                {VIEW_LABEL[view]}
+                <Icon name="expand_more" size={16} className="ml-0.5" />
+              </Tab>
+            ) : (
+              <IconButton icon="more_horiz" label="More views" aria-expanded={open} onClick={toggle} />
+            )
+          }
+        />
+      </div>
     </div>
+  );
+}
+
+function Tab({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cx(
+        "relative flex items-center px-2.5 pt-2 pb-2.5 text-[13px] font-medium transition-colors",
+        active ? "text-foreground" : "text-muted-foreground hover:text-soft-foreground",
+      )}
+    >
+      {children}
+      {active ? (
+        <span className="absolute right-2.5 -bottom-px left-2.5 h-0.5 rounded-full bg-primary" />
+      ) : null}
+    </button>
   );
 }
 

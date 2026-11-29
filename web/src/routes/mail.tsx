@@ -59,6 +59,14 @@ export function Component() {
     if (q) setSearching(true);
   }, [q]);
 
+  // ?compose=1 (the browser extension's Write button) opens a new message once.
+  const composeParam = search.get("compose");
+  useEffect(() => {
+    if (!composeParam) return;
+    if (!composer.isOpen) composer.open();
+    setSearch((current) => withListParam(current, "compose", null), { replace: true });
+  }, [composeParam, composer, setSearch]);
+
   // c: compose, /: search (outside text fields).
   useEffect(() => {
     function onKey(event: KeyboardEvent) {

@@ -42,6 +42,35 @@ export function useSettings() {
 }
 
 
+/**
+ * How many conversations are unread, as the background worker last counted
+ * them for the toolbar badge (storage key "state"). Null before the first poll.
+ */
+export function useUnread() {
+  const [unread, setUnread] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    const read = () =>
+      void browser.storage.local.get("state").then((stored) => {
+        const state = stored.state as { unread?: number; primed?: boolean } | undefined;
+        if (alive) setUnread(state?.primed ? (state.unread ?? 0) : null);
+      });
+    read();
+
+    const onChange = (changes: Record<string, { newValue?: unknown }>) => {
+      if (changes.state) read();
+    };
+    browser.storage.local.onChanged.addListener(onChange);
+    return () => {
+      alive = false;
+      browser.storage.local.onChanged.removeListener(onChange);
+    };
+  }, []);
+
+  return unread;
+}
+
 /** Debounces a value, so typing in the search box is not a call per letter. */
 export function useDebounced<T>(value: T, delay = 300) {
   const [settled, setSettled] = useState(value);

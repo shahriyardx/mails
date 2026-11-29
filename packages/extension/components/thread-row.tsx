@@ -5,8 +5,9 @@ import { Avatar, DeleteButton, Icon, IconButton, LabelChip } from "./kit";
 /**
  * One conversation in the list, shaped like the web app's row: avatar,
  * sender (bold when unread) and mono time (lavender when unread), subject,
- * one-line snippet. The open one is a raised panel with a lavender bar. The
- * actions take the timestamp's place on hover, so a resting list is only mail.
+ * one-line snippet. Unread mail has a lavender bar on its left edge; the open
+ * one is a raised panel. The actions take the timestamp's place on hover, in
+ * the same line, so they never cover the subject.
  */
 
 interface Props {
@@ -30,7 +31,7 @@ export function ThreadRow({ thread, view, selected, onOpen, onStar, onArchive, o
         selected ? "bg-surface shadow-[inset_0_0_0_1px_var(--border)]" : "hover:bg-surface",
       )}
     >
-      {selected ? (
+      {selected || unread ? (
         <span
           aria-hidden
           className="absolute -left-2 top-3 bottom-3 w-0.75 rounded-r-[3px] bg-primary"
@@ -44,7 +45,12 @@ export function ThreadRow({ thread, view, selected, onOpen, onStar, onArchive, o
         aria-label={`Open: ${threadSubject(thread)}${unread ? " (unread)" : ""}`}
       />
 
-      <Avatar name={person.name} address={person.address} className="relative z-10 mt-0.5" />
+      <Avatar
+        name={person.name}
+        address={person.address}
+        square
+        className="relative z-10 mt-0.5"
+      />
 
       <div className="pointer-events-none relative z-10 min-w-0 flex-1">
         <div className="flex min-w-0 items-baseline gap-2">
@@ -72,11 +78,29 @@ export function ThreadRow({ thread, view, selected, onOpen, onStar, onArchive, o
             className={cx(
               "shrink-0 font-mono text-[11.5px] tabular-nums",
               unread ? "font-medium text-accent" : "text-muted-foreground",
-              !selected && "group-focus-within:invisible group-hover:invisible",
+              !selected && "group-focus-within:hidden group-hover:hidden",
             )}
           >
             {shortTime(thread.last_message_at)}
           </span>
+
+          {/* In the time's place on hover. The open row has its actions in the
+              reading pane instead. */}
+          {selected ? null : (
+            <span className="pointer-events-auto -my-1.5 hidden shrink-0 items-center group-hover:flex group-focus-within:flex">
+              <IconButton
+                icon="star"
+                filled={thread.is_starred}
+                label={thread.is_starred ? "Remove star" : "Star"}
+                onClick={onStar}
+                className={cx("size-7", thread.is_starred && "text-accent")}
+              />
+              {view !== "archive" && view !== "trash" ? (
+                <IconButton icon="archive" label="Archive" onClick={onArchive} className="size-7" />
+              ) : null}
+              <DeleteButton forever={view === "trash"} onDelete={onTrash} className="size-7" />
+            </span>
+          )}
         </div>
 
         <div className={cx("truncate text-[13px] text-foreground", unread && "font-semibold")}>
@@ -96,23 +120,6 @@ export function ThreadRow({ thread, view, selected, onOpen, onStar, onArchive, o
         ) : null}
       </div>
 
-      {/* Sits over the timestamp, which hides itself to make room. The open
-          row has its actions in the reading pane instead. */}
-      {selected ? null : (
-        <div className="absolute right-2 top-1.5 z-20 hidden items-center gap-0.5 rounded-lg border border-border bg-surface-high p-0.5 group-hover:flex group-focus-within:flex">
-          <IconButton
-            icon="star"
-            filled={thread.is_starred}
-            label={thread.is_starred ? "Remove star" : "Star"}
-            onClick={onStar}
-            className={cx("size-7", thread.is_starred && "text-accent")}
-          />
-          {view !== "archive" && view !== "trash" ? (
-            <IconButton icon="archive" label="Archive" onClick={onArchive} className="size-7" />
-          ) : null}
-          <DeleteButton forever={view === "trash"} onDelete={onTrash} className="size-7" />
-        </div>
-      )}
     </div>
   );
 }

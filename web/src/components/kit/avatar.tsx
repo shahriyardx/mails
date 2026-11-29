@@ -19,7 +19,10 @@ export function initialsFor(name?: string | null, address?: string | null) {
 export function hueFor(key: string) {
   let hash = 0;
   for (const char of key.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return Math.abs(hash) % 360;
+  // Skip 60-140: at the avatar's low lightness those hues turn muddy olive.
+  // Same rule as packages/extension/lib/format.ts.
+  const hue = Math.abs(hash) % 280;
+  return hue < 60 ? hue : hue + 80;
 }
 
 /**

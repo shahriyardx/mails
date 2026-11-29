@@ -12,7 +12,9 @@ import type { Address, ApiThread } from "./types";
 export function hueFor(key: string) {
   let hash = 0;
   for (const char of key.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return Math.abs(hash) % 360;
+  // Skip 60-140: at the avatar's low lightness those hues turn muddy olive.
+  const hue = Math.abs(hash) % 280;
+  return hue < 60 ? hue : hue + 80;
 }
 
 /** "Ada Lovelace" -> AL; a single word or a bare address gives one letter. */

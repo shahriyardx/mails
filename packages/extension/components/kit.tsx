@@ -338,18 +338,22 @@ export function Avatar({
   name,
   address,
   size = "md",
+  square = false,
   className,
 }: {
   name?: string | null;
   address?: string | null;
   size?: keyof typeof AVATAR_SIZES;
+  /** A rounded square, as in the popup's list, instead of a circle. */
+  square?: boolean;
   className?: string;
 }) {
   return (
     <span
       aria-hidden
       className={cx(
-        "avatar-tint inline-grid shrink-0 select-none place-items-center rounded-full font-semibold",
+        "avatar-tint inline-grid shrink-0 select-none place-items-center font-semibold",
+        square ? "rounded-[10px]" : "rounded-full",
         AVATAR_SIZES[size],
         className,
       )}
@@ -431,7 +435,7 @@ export function LabelChip({ name, color }: { name: string; color: string }) {
 export function RowSkeleton() {
   return (
     <div className="mx-2 flex gap-3 px-3 py-2.5">
-      <div className="size-9 shrink-0 animate-pulse rounded-full bg-tonal" />
+      <div className="size-9 shrink-0 animate-pulse rounded-[10px] bg-tonal" />
       <div className="min-w-0 flex-1 space-y-2 py-0.5">
         <div className="h-2.5 w-1/3 animate-pulse rounded bg-tonal" />
         <div className="h-2.5 w-3/4 animate-pulse rounded bg-tonal" />
