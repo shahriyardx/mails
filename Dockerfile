@@ -24,7 +24,9 @@ COPY --from=web /src/web/dist ./web/dist
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /mails ./cmd/mails
 
 # 3. Run: no shell, no package manager, not root.
-FROM gcr.io/distroless/static-debian12:nonroot
+# The debug variant adds busybox (about 1 MB): platforms run scheduled tasks
+# and consoles through `sh -c`, e.g. `/mails spam-train` on a schedule.
+FROM gcr.io/distroless/static-debian12:debug-nonroot
 COPY --from=server /mails /mails
 EXPOSE 3000
 ENV ADDR=":3000"

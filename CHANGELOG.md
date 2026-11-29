@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-11-30
+
+Upgrading: deploy `mails:0.3.7` and redeploy the spam filter (`mails:rspamd`).
+For daily training, add a scheduled task on Mails running
+`/mails spam-train --older-than=72h`.
+
 ### Added
 
 - `mails spam-train --older-than=72h`: skips recent mail, for a daily
@@ -13,6 +19,9 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- The Mails image is based on distroless `static-debian12:debug-nonroot`
+  instead of `nonroot`: the same base plus busybox (about 1 MB), so platform
+  consoles and scheduled tasks that run commands through `sh -c` work.
 - The spam filter image is now a tag of the Mails package:
   `ghcr.io/shahriyardx/mails:rspamd-<version>` (and `mails:rspamd`), instead
   of the separate `mails-rspamd` package. Same image.
@@ -300,7 +309,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/shahriyardx/mails/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/shahriyardx/mails/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/shahriyardx/mails/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/shahriyardx/mails/compare/v0.3.3...v0.3.4
