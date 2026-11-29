@@ -83,7 +83,12 @@ docker buildx inspect mails-builder >/dev/null 2>&1 || docker buildx create --na
 docker buildx build --builder mails-builder --platform linux/amd64 -f Dockerfile.release -t mails:smoke --load "$OUT/image" >/dev/null
 docker run --rm mails:smoke help >/dev/null || die "the image does not start"
 docker buildx build --builder mails-builder --platform linux/amd64 -t mails-rspamd:smoke --load deploy/rspamd >/dev/null
-docker run --rm mails-rspamd:smoke 2>&1 | grep -q "set RSPAMD_PASSWORD" || die "the rspamd image does not start"
+# Without a password it must refuse to start, with that message (and a
+# non-zero exit, which pipefail would otherwise take as the failure).
+spam_out="$(docker run --rm mails-rspamd:smoke 2>&1 || true)"
+[[ $spam_out == *"set RSPAMD_PASSWORD"* ]] || die "the rspamd image does not start: $spam_out"
+docker run --rm -e RSPAMD_PASSWORD=smoke --entrypoint /usr/bin/rspamd mails-rspamd:smoke --version >/dev/null ||
+  die "the rspamd image does not run rspamd"
 if [ "${DRY_RUN:-}" = 1 ]; then
   say "Dry run done: files in $OUT; nothing was pushed"
   ls -1 "$OUT"
