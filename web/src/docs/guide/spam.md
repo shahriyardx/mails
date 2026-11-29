@@ -19,6 +19,39 @@ Spam.
 
 ## Turning it on
 
+There are two ways, depending on how you run Mails. Both use the same
+Rspamd image, `ghcr.io/shahriyardx/mails-rspamd`, with the settings built in.
+
+### On a platform that runs images
+
+For a panel such as Serve, Coolify or Dokploy, where you deploy images and
+set environment variables:
+
+1. Deploy **Redis**: the image `redis:8.2-alpine`, or a Redis your platform
+   provides. It stores what the filter learns. A few MB.
+2. Deploy **Rspamd**: the image `ghcr.io/shahriyardx/mails-rspamd`, with the
+   same version as Mails. Do not publish its ports. Set:
+
+   | Variable | Value |
+   | --- | --- |
+   | `RSPAMD_PASSWORD` | A long random value: `openssl rand -hex 24` |
+   | `RSPAMD_REDIS` | Redis as `host:port`, for example `redis:6379` |
+   | `RSPAMD_REDIS_PASSWORD` | Only if that Redis has a password |
+
+3. On **Mails**, set these and redeploy it (`rspamd` is the name your
+   platform gives the Rspamd service on its private network):
+
+   ```
+   RSPAMD_URL="http://rspamd:11333"
+   RSPAMD_CONTROLLER_URL="http://rspamd:11334"
+   RSPAMD_PASSWORD="…the same value…"
+   ```
+
+4. Teach it your mail so far: run `mails spam-train` once in the Mails
+   container (see step 4 below).
+
+### With docker compose
+
 1. Pick a password and put it in `.env`:
 
    ```sh
@@ -53,8 +86,9 @@ Spam.
    This learns your Spam folder as spam, and Inbox and Archive as not spam,
    up to 300 of each (`--limit=N` to change). Running it again is safe.
 
-The settings are in `deploy/rspamd/local.d`. Rspamd and Redis use about 90 MB
-of memory together. Redis is capped at 64 MB.
+The settings are in `deploy/rspamd/local.d`, built into the image. Rspamd and
+Redis use about 90 MB of memory together. In compose, Redis is capped at
+64 MB.
 
 ## Teaching it
 

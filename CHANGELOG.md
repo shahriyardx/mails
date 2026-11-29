@@ -6,6 +6,13 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The release now also publishes `ghcr.io/shahriyardx/mails-rspamd`: Rspamd
+  with Mails' settings built in, set up by env vars only (`RSPAMD_PASSWORD`,
+  `RSPAMD_REDIS`, `RSPAMD_REDIS_PASSWORD`). For platforms that run images
+  and cannot mount a settings folder. Compose uses it too.
+
 ## [0.3.5] - 2026-11-30
 
 Upgrading: nothing changes until you set `RSPAMD_URL`. To turn spam

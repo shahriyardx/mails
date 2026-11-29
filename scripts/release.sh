@@ -18,6 +18,7 @@ VERSION="${1:-${VERSION:-}}"
 VERSION="${VERSION#v}"
 TAG="v$VERSION"
 IMAGE="${IMAGE:-ghcr.io/shahriyardx/mails}"
+SPAM_IMAGE="${SPAM_IMAGE:-$IMAGE-rspamd}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist/release"
 cd "$ROOT"
@@ -81,15 +82,23 @@ say "Image"
 docker buildx inspect mails-builder >/dev/null 2>&1 || docker buildx create --name mails-builder --driver docker-container >/dev/null
 docker buildx build --builder mails-builder --platform linux/amd64 -f Dockerfile.release -t mails:smoke --load "$OUT/image" >/dev/null
 docker run --rm mails:smoke help >/dev/null || die "the image does not start"
+docker buildx build --builder mails-builder --platform linux/amd64 -t mails-rspamd:smoke --load deploy/rspamd >/dev/null
+docker run --rm mails-rspamd:smoke 2>&1 | grep -q "set RSPAMD_PASSWORD" || die "the rspamd image does not start"
 if [ "${DRY_RUN:-}" = 1 ]; then
   say "Dry run done: files in $OUT; nothing was pushed"
   ls -1 "$OUT"
   exit 0
 fi
-tags=(-t "$IMAGE:$VERSION")
-case "$VERSION" in *-*) ;; *) tags+=(-t "$IMAGE:latest" -t "$IMAGE:${VERSION%.*}") ;; esac
+image_tags() { # image -> -t flags: the version, and latest + minor unless a pre-release
+  printf -- '-t\n%s:%s\n' "$1" "$VERSION"
+  case "$VERSION" in *-*) ;; *) printf -- '-t\n%s:latest\n-t\n%s:%s\n' "$1" "$1" "${VERSION%.*}" ;; esac
+}
+mapfile -t tags < <(image_tags "$IMAGE")
 docker buildx build --builder mails-builder --platform linux/amd64,linux/arm64 -f Dockerfile.release \
   "${tags[@]}" --push "$OUT/image"
+mapfile -t spam_tags < <(image_tags "$SPAM_IMAGE")
+docker buildx build --builder mails-builder --platform linux/amd64,linux/arm64 \
+  "${spam_tags[@]}" --push deploy/rspamd
 
 say "GitHub release $TAG"
 if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
@@ -97,7 +106,7 @@ if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
   git push -q origin "$TAG"
 fi
 notes="$(awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on' CHANGELOG.md)
-Image: \`$IMAGE:$VERSION\`"
+Images: \`$IMAGE:$VERSION\`, \`$SPAM_IMAGE:$VERSION\` (spam filter)"
 if gh release view "$TAG" >/dev/null 2>&1; then
   gh release edit "$TAG" --notes "$notes" >/dev/null
 else
@@ -105,4 +114,4 @@ else
 fi
 gh release upload "$TAG" "$OUT"/*.tar.gz "$OUT/checksums.txt" "$OUT"/*.zip --clobber
 
-say "Done: $TAG, image $IMAGE:$VERSION"
+say "Done: $TAG, images $IMAGE:$VERSION and $SPAM_IMAGE:$VERSION"
