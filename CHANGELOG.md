@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `mails spam-train --older-than=72h`: skips recent mail, for a daily
+  scheduled run that keeps teaching the spam filter (Docs → Spam filtering).
+
 ### Changed
 
 - The spam filter image is now a tag of the Mails package:

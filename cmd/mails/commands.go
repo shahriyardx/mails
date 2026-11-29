@@ -56,7 +56,7 @@ mails reset-owner  remove the owner and every session; the next GitHub sign-in c
 mails vapid-keys print a new VAPID key pair for web push
 mails ses-setup-events  set up SES delivery reporting (SNS topic, configuration set, subscription); same as Settings -> Reporting
 mails seed-demo [--mailbox=ADDRESS] [--remove]  add (or remove) demo mail for trying the dashboard
-mails spam-train [--limit=N]  teach Rspamd from mail already filed: Spam as spam, Inbox and Archive as not spam (N of each, default 300)
+mails spam-train [--limit=N] [--older-than=72h]  teach Rspamd from mail already filed: Spam as spam, Inbox and Archive as not spam (N of each, default 300); --older-than skips recent mail, for a daily scheduled run
 mails session    print a session cookie (mails_session) for the owner, for scripts such as web/scripts/shots.mjs`)
 		return true, nil
 	default:
@@ -195,14 +195,23 @@ func session() error {
 
 func spamTrain(args []string) error {
 	limit := 300
+	var olderThan time.Duration
 	for _, a := range args {
-		v, ok := strings.CutPrefix(a, "--limit=")
-		if !ok {
-			return fmt.Errorf("unknown flag %q", a)
+		if v, ok := strings.CutPrefix(a, "--limit="); ok {
+			if _, err := fmt.Sscan(v, &limit); err != nil || limit < 1 {
+				return fmt.Errorf("--limit: a positive number")
+			}
+			continue
 		}
-		if _, err := fmt.Sscan(v, &limit); err != nil || limit < 1 {
-			return fmt.Errorf("--limit: a positive number")
+		if v, ok := strings.CutPrefix(a, "--older-than="); ok {
+			d, err := time.ParseDuration(v)
+			if err != nil || d < 0 {
+				return fmt.Errorf("--older-than: a duration such as 72h")
+			}
+			olderThan = d
+			continue
 		}
+		return fmt.Errorf("unknown flag %q", a)
 	}
 	cfg, err := config.Load()
 	if err != nil {
@@ -219,7 +228,7 @@ func spamTrain(args []string) error {
 	defer pool.Close()
 	store := storage.NewR2(cfg.R2AccountID, cfg.R2AccessKeyID, cfg.R2SecretAccessKey, cfg.R2Bucket)
 	client := spam.New(cfg.RspamdURL, cfg.RspamdControllerURL, cfg.RspamdPassword, store)
-	got, err := client.Train(ctx, pool, limit)
+	got, err := client.Train(ctx, pool, limit, time.Now().Add(-olderThan))
 	if err != nil {
 		return err
 	}

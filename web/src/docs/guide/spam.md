@@ -108,6 +108,26 @@ starts to count. Until then the other rules still work.
 Filters that move mail to Spam teach nothing. They are your rule, not a
 judgement about the content.
 
+## Keep teaching it every day
+
+`spam-train` only adds what it has not learned yet, so it can run on a
+schedule. Run it once a day with `--older-than=72h`:
+
+```sh
+mails spam-train --older-than=72h
+```
+
+The three days give you time to report spam still in the Inbox, or rescue
+good mail from Spam, before it is learned the wrong way round.
+
+On a platform with scheduled tasks, add a daily task on the Mails service
+with the command `/mails spam-train --older-than=72h`. With compose, a host
+cron line works:
+
+```
+0 4 * * * docker compose --profile app run --rm --no-deps mails spam-train --older-than=72h
+```
+
 ## When Rspamd is down
 
 Mail still arrives. It goes to the Inbox unscored, and the server log says
