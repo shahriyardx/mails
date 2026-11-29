@@ -33,5 +33,41 @@ services:
       timeout: 5s
       retries: 10
 
+  # Spam filtering, behind the "spam" profile: add `--profile spam`, then set
+  # RSPAMD_URL, RSPAMD_CONTROLLER_URL and RSPAMD_PASSWORD in .env (see
+  # docs: Spam filtering). About 90 MB with Redis. Ports are bound to
+  # localhost only, for `go run` in development; the controller needs the
+  # password either way.
+  rspamd:
+    image: rspamd/rspamd:3.14
+    container_name: mails-rspamd
+    restart: unless-stopped
+    environment:
+      RSPAMD_PASSWORD: ${RSPAMD_PASSWORD:-}
+    # Checked here, not by compose, so `docker compose up postgres` works
+    # without it. An empty controller password would let anyone teach Bayes.
+    entrypoint: ["/bin/sh", "-c", '[ -n "$$RSPAMD_PASSWORD" ] || { echo "set RSPAMD_PASSWORD in .env" >&2; exit 1; }; exec /usr/bin/rspamd -f --var=CONTROLLER_PASSWORD="$$RSPAMD_PASSWORD"']
+    volumes:
+      - ./deploy/rspamd/local.d:/etc/rspamd/local.d:ro
+      - mails-rspamd:/var/lib/rspamd
+    ports:
+      - "127.0.0.1:11333:11333"
+      - "127.0.0.1:11334:11334"
+    depends_on:
+      - rspamd-redis
+    profiles: ["spam"]
+
+  # Rspamd's Bayes counts. Capped so it can never grow past 64 MB.
+  rspamd-redis:
+    image: redis:8.2-alpine
+    container_name: mails-rspamd-redis
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-lru", "--save", "300", "1"]
+    volumes:
+      - mails-rspamd-redis:/data
+    profiles: ["spam"]
+
 volumes:
   mails-pgdata:
+  mails-rspamd:
+  mails-rspamd-redis:

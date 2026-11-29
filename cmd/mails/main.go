@@ -37,6 +37,7 @@ import (
 	"github.com/shahriyardx/mails/internal/server"
 	"github.com/shahriyardx/mails/internal/ses"
 	"github.com/shahriyardx/mails/internal/setup"
+	"github.com/shahriyardx/mails/internal/spam"
 	"github.com/shahriyardx/mails/internal/storage"
 	"github.com/shahriyardx/mails/internal/webhook"
 	"github.com/shahriyardx/mails/web"
@@ -117,6 +118,13 @@ func run() error {
 	hooks := &webhook.Service{DB: pool, HTTP: safehttp.Client(10*time.Second, !cfg.Secure()), Now: time.Now, AllowLocal: !cfg.Secure()}
 	hub := realtime.NewHub()
 	mailSvc := &mail.Service{DB: pool, Store: store, Hub: hub, OnWake: pusher.OnWake}
+	var spamCheck inbound.SpamChecker
+	if filter := spamFilter(cfg, store); filter != nil {
+		spamCheck = filter
+		if cfg.RspamdControllerURL != "" && cfg.RspamdPassword != "" {
+			mailSvc.OnVerdict = filter.OnVerdict
+		}
+	}
 	box, err := secret.New(cfg.Secret)
 	if err != nil {
 		return err
@@ -142,7 +150,8 @@ func run() error {
 		},
 		Mailboxes: mailboxes,
 		Inbound: &inbound.Service{DB: pool, Hub: hub, Now: time.Now,
-			OnReceived: []func(context.Context, inbound.Received){pusher.OnReceived}, Events: hooks},
+			OnReceived: []func(context.Context, inbound.Received){pusher.OnReceived}, Events: hooks,
+			Spam: spamCheck},
 		Mail:      mailSvc,
 		Send:      sender,
 		Delivery:  &delivery.Service{DB: pool, SES: sesClient, Hub: hub, Events: hooks, Now: time.Now},
@@ -217,4 +226,17 @@ func avatarClient(secure bool) *http.Client {
 		return nil
 	}
 	return c
+}
+
+// spamFilter is the Rspamd client, or nil when RSPAMD_URL is not set.
+// Learning needs the controller URL and password too; without them mail is
+// still scored but Report spam teaches nothing (and says so in the log).
+func spamFilter(cfg *config.Config, store storage.Store) *spam.Client {
+	if cfg.RspamdURL == "" {
+		return nil
+	}
+	if cfg.RspamdControllerURL == "" || cfg.RspamdPassword == "" {
+		slog.Warn("RSPAMD_CONTROLLER_URL or RSPAMD_PASSWORD is not set: mail is scored, but Report spam will not teach the filter")
+	}
+	return spam.New(cfg.RspamdURL, cfg.RspamdControllerURL, cfg.RspamdPassword, store)
 }

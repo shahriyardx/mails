@@ -1,0 +1,87 @@
+# Spam filtering
+
+Mails can ask [Rspamd](https://rspamd.com) about every message it receives.
+Rspamd is a free, widely used spam filter. It runs next to Mails in its own
+container and gives each message a score. Mail it calls spam goes straight to
+**Spam**.
+
+It is off until you set it up. Without it, only mail that fails DMARC goes to
+Spam.
+
+## What it checks
+
+- **Content and structure.** Hundreds of rules: phishing wording, hidden
+  text, broken headers, HTML-only mail, dates in the future.
+- **Links.** The domains in a message against public blocklists.
+- **Signatures.** DKIM and DMARC.
+- **What you taught it.** A Bayes filter that learns from your own mail (see
+  below).
+
+## Turning it on
+
+1. Pick a password and put it in `.env`:
+
+   ```sh
+   openssl rand -hex 24
+   ```
+
+   ```
+   RSPAMD_URL="http://rspamd:11333"
+   RSPAMD_CONTROLLER_URL="http://rspamd:11334"
+   RSPAMD_PASSWORD="…the value above…"
+   ```
+
+   For `go run` on your machine, use `http://localhost:11333` and
+   `http://localhost:11334` instead.
+
+2. Start Rspamd and its Redis with the `spam` profile:
+
+   ```sh
+   docker compose --profile app --profile spam up -d
+   ```
+
+3. Restart Mails. New mail is scored from then on.
+
+4. Optional, recommended: teach it the mail you already have.
+
+   ```sh
+   mails spam-train
+   # or, with Docker:
+   docker compose --profile app run --rm --no-deps mails spam-train
+   ```
+
+   This learns your Spam folder as spam, and Inbox and Archive as not spam,
+   up to 300 of each (`--limit=N` to change). Running it again is safe.
+
+The settings are in `deploy/rspamd/local.d`. Rspamd and Redis use about 90 MB
+of memory together. Redis is capped at 64 MB.
+
+## Teaching it
+
+The learning part needs at least 30 spam and 30 good messages before it
+starts to count. Until then the other rules still work.
+
+| You do | Rspamd learns |
+| --- | --- |
+| **Report spam** (move to Spam) | Those messages are spam |
+| Move out of Spam to Inbox or Archive | Those messages are not spam |
+| Delete, archive from the Inbox, anything else | Nothing |
+
+Filters that move mail to Spam teach nothing. They are your rule, not a
+judgement about the content.
+
+## When Rspamd is down
+
+Mail still arrives. It goes to the Inbox unscored, and the server log says
+`spam check failed`. Nothing is refused or lost.
+
+## Good to know
+
+- **Where it decides.** Rspamd's own actions decide: `add header`,
+  `rewrite subject` and `reject` mean Spam; `greylist` and `no action` mean
+  Inbox. The rounded score is kept on each message (`spam_score`).
+- **Blocklists and DNS.** Some blocklists (Spamhaus, SURBL) refuse lookups
+  that come through big public DNS resolvers. If your server uses one, those
+  checks are skipped and the rest still work.
+- **Privacy.** Your mail goes only to the Rspamd container on your own
+  server. Rspamd does not send it anywhere.

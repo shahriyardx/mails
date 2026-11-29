@@ -18,6 +18,8 @@ import (
 	"github.com/shahriyardx/mails/internal/reporting"
 	"github.com/shahriyardx/mails/internal/seed"
 	"github.com/shahriyardx/mails/internal/ses"
+	"github.com/shahriyardx/mails/internal/spam"
+	"github.com/shahriyardx/mails/internal/storage"
 )
 
 // command runs a maintenance subcommand. It reports whether args named one.
@@ -45,6 +47,8 @@ func command(args []string) (bool, error) {
 		return true, seedDemo(args[1:])
 	case "session":
 		return true, session()
+	case "spam-train":
+		return true, spamTrain(args[1:])
 	case "help", "-h", "--help":
 		fmt.Println(`mails            run the server
 mails migrate    apply database migrations and exit
@@ -52,6 +56,7 @@ mails reset-owner  remove the owner and every session; the next GitHub sign-in c
 mails vapid-keys print a new VAPID key pair for web push
 mails ses-setup-events  set up SES delivery reporting (SNS topic, configuration set, subscription); same as Settings -> Reporting
 mails seed-demo [--mailbox=ADDRESS] [--remove]  add (or remove) demo mail for trying the dashboard
+mails spam-train [--limit=N]  teach Rspamd from mail already filed: Spam as spam, Inbox and Archive as not spam (N of each, default 300)
 mails session    print a session cookie (mails_session) for the owner, for scripts such as web/scripts/shots.mjs`)
 		return true, nil
 	default:
@@ -185,5 +190,39 @@ func session() error {
 		return err
 	}
 	fmt.Println(token)
+	return nil
+}
+
+func spamTrain(args []string) error {
+	limit := 300
+	for _, a := range args {
+		v, ok := strings.CutPrefix(a, "--limit=")
+		if !ok {
+			return fmt.Errorf("unknown flag %q", a)
+		}
+		if _, err := fmt.Sscan(v, &limit); err != nil || limit < 1 {
+			return fmt.Errorf("--limit: a positive number")
+		}
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	if cfg.RspamdControllerURL == "" || cfg.RspamdPassword == "" || cfg.R2AccountID == "" {
+		return errors.New("spam-train needs RSPAMD_CONTROLLER_URL, RSPAMD_PASSWORD and the R2 settings")
+	}
+	ctx := context.Background()
+	pool, err := openDB(ctx)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	store := storage.NewR2(cfg.R2AccountID, cfg.R2AccessKeyID, cfg.R2SecretAccessKey, cfg.R2Bucket)
+	client := spam.New(cfg.RspamdURL, cfg.RspamdControllerURL, cfg.RspamdPassword, store)
+	got, err := client.Train(ctx, pool, limit)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Learned %d as spam and %d as not spam.\n", got.Spam, got.Ham)
 	return nil
 }

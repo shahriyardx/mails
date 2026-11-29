@@ -51,6 +51,7 @@ func (s *Service) ChangeThreads(ctx context.Context, allowed, ids []string, c Th
 		return nil, httpx.Invalid("snoozed_until", "snoozed_until: A time in the future, or null")
 	}
 	var changed []string
+	var verdict []string // raw keys the move teaches the spam filter
 	err := pgx.BeginFunc(ctx, s.DB, func(tx pgx.Tx) error {
 		add, err := resolveLabels(ctx, tx, c.AddLabels, "add_labels")
 		if err != nil {
@@ -67,6 +68,11 @@ func (s *Service) ChangeThreads(ctx context.Context, allowed, ids []string, c Th
 			return httpx.NotFound("No such thread")
 		}
 		if c.Folder != nil {
+			if s.OnVerdict != nil {
+				if verdict, err = verdictKeys(ctx, tx, changed, *c.Folder); err != nil {
+					return err
+				}
+			}
 			if err := move(ctx, tx, changed, *c.Folder); err != nil {
 				return err
 			}
@@ -103,7 +109,34 @@ func (s *Service) ChangeThreads(ctx context.Context, allowed, ids []string, c Th
 		return nil, err
 	}
 	s.threadsChanged(changed)
+	if len(verdict) > 0 {
+		s.OnVerdict(ctx, verdict, *c.Folder == "spam")
+	}
 	return changed, nil
+}
+
+// verdictKeys finds what a move tells the spam filter, before it happens:
+// to Spam, the received messages not already there are spam; to Inbox or
+// Archive, the ones leaving Spam are not. Trash says nothing either way.
+// Newest first, so a cap keeps the most relevant.
+func verdictKeys(ctx context.Context, tx pgx.Tx, threadIDs []string, folder string) ([]string, error) {
+	var cond string
+	switch folder {
+	case "spam":
+		cond = "folder NOT IN ('spam', 'drafts')"
+	case "inbox", "archive":
+		cond = "folder = 'spam'"
+	default:
+		return nil, nil
+	}
+	rows, _ := tx.Query(ctx, `SELECT raw_key FROM message
+		WHERE thread_id = ANY($1) AND NOT is_outbound AND raw_key IS NOT NULL AND `+cond+`
+		ORDER BY received_at DESC`, threadIDs)
+	keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("spam verdict keys: %w", err)
+	}
+	return keys, nil
 }
 
 // move puts a thread's messages in folder. Drafts never move: the composer

@@ -6,6 +6,15 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Spam filtering with Rspamd (opt-in). Every received message is scored;
+  what Rspamd calls spam goes to Spam. **Report spam** and moving mail out of
+  Spam teach its Bayes filter, and `mails spam-train` teaches it from the
+  mail you already have. Compose services behind the `spam` profile (about
+  90 MB with Redis), settings `RSPAMD_URL`, `RSPAMD_CONTROLLER_URL`,
+  `RSPAMD_PASSWORD`. If Rspamd is down, mail still arrives in the Inbox.
+
 ## [0.3.4] - 2026-11-29
 
 Upgrading: install the new extension zip from this release. Click **Reload**

@@ -22,6 +22,10 @@ type Service struct {
 	// OnWake hears of each thread back from snooze (push notices). It must
 	// not block.
 	OnWake func(ctx context.Context, threadID, subject string)
+	// OnVerdict hears of a person's Report spam (spam true) or Not spam
+	// (moving out of Spam), with the raw keys of the received messages it
+	// covers, so the spam filter can learn. It must not block.
+	OnVerdict func(ctx context.Context, rawKeys []string, spam bool)
 }
 
 // Folders a thread or message can be moved to by a person or a key.

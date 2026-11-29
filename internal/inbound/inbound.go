@@ -25,6 +25,7 @@ import (
 	"github.com/shahriyardx/mails/internal/mail"
 	"github.com/shahriyardx/mails/internal/mailbox"
 	"github.com/shahriyardx/mails/internal/realtime"
+	"github.com/shahriyardx/mails/internal/spam"
 )
 
 // Payload is the "email" object the worker posts.
@@ -53,6 +54,10 @@ type Payload struct {
 	MailedBy  *string `json:"mailedBy"`
 	SignedBy  *string `json:"signedBy"`
 	TLS       *string `json:"tls"`
+
+	// spam is Rspamd's verdict when it scored the message (see classify);
+	// nil falls back to SpamScore >= 5.
+	spam *bool
 }
 
 // Attachment is a file the worker already put in R2.
@@ -93,6 +98,14 @@ type Service struct {
 	OnReceived []func(context.Context, Received)
 	// Events gets mail.received for webhooks.
 	Events events.Sink
+	// Spam scores each message from its stored raw copy before it is
+	// filed. Nil: no scoring (only a failed DMARC goes to Spam).
+	Spam SpamChecker
+}
+
+// SpamChecker scores a raw message the worker stored (spam.Client).
+type SpamChecker interface {
+	CheckStored(ctx context.Context, key string, rcpts []string) (spam.Verdict, error)
 }
 
 type mailboxRow struct {
@@ -109,6 +122,7 @@ func (s *Service) Ingest(ctx context.Context, p *Payload, files []Attachment) (R
 		recipients = []string{p.To}
 	}
 	p.From.Address = strings.ToLower(strings.TrimSpace(p.From.Address))
+	s.classify(ctx, p, recipients)
 
 	var res Result
 	var delivered []string
@@ -169,6 +183,22 @@ func (s *Service) Ingest(ctx context.Context, p *Payload, files []Attachment) (R
 	}
 	res.Forward = removeOwn(ctx, s.DB, res.Forward)
 	return res, nil
+}
+
+// classify asks the spam checker about the message once, for all its
+// recipients. It fails open: if Rspamd is down the mail still arrives, in
+// the Inbox, rather than being refused or lost.
+func (s *Service) classify(ctx context.Context, p *Payload, rcpts []string) {
+	if s.Spam == nil || p.RawKey == nil || *p.RawKey == "" || p.SpamScore != nil {
+		return
+	}
+	v, err := s.Spam.CheckStored(ctx, *p.RawKey, rcpts)
+	if err != nil {
+		slog.Warn("spam check failed; filing in the inbox", "err", err)
+		return
+	}
+	score, isSpam := v.RoundedScore(), v.Spam()
+	p.SpamScore, p.spam = &score, &isSpam
 }
 
 // emitReceived fires mail.received with the documented payload.
@@ -293,10 +323,16 @@ func (s *Service) store(ctx context.Context, box *mailboxRow, deliveredTo string
 	receivedAt := s.receivedAt(p.Date)
 	text, html := deref(p.Text), deref(p.HTML)
 
-	// A message that fails DMARC, or that a trusted hop scored as spam,
-	// starts in spam. Filters may still move it.
+	// A message that fails DMARC, or that Rspamd (or a trusted hop) judged
+	// spam, starts in spam. Filters may still move it.
 	folder := "inbox"
-	if (p.SpamScore != nil && *p.SpamScore >= 5) || (p.Auth.DMARC != nil && *p.Auth.DMARC == "fail") {
+	isSpam := p.Auth.DMARC != nil && *p.Auth.DMARC == "fail"
+	if p.spam != nil {
+		isSpam = isSpam || *p.spam
+	} else if p.SpamScore != nil && *p.SpamScore >= 5 {
+		isSpam = true
+	}
+	if isSpam {
 		folder = "spam"
 	}
 

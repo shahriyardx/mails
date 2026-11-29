@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -20,6 +21,7 @@ import (
 	"github.com/shahriyardx/mails/internal/inbound"
 	"github.com/shahriyardx/mails/internal/mail"
 	"github.com/shahriyardx/mails/internal/realtime"
+	spampkg "github.com/shahriyardx/mails/internal/spam"
 )
 
 var now = time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
@@ -420,5 +422,71 @@ func TestNULBytesAreStripped(t *testing.T) {
 		JOIN attachment a ON a.message_id = m.id WHERE m.id = $1`, res.Stored[0]).Scan(&subject, &text, &name, &file)
 	if subject != "hithere" || text != "bodytext" || name != "Ada" || file != "a.pdf" {
 		t.Fatalf("stored %q %q %q %q", subject, text, name, file)
+	}
+}
+
+// fakeSpam answers every check with one verdict (or error) and counts calls.
+type fakeSpam struct {
+	verdict spampkg.Verdict
+	err     error
+	calls   int
+	rcpts   []string
+}
+
+func (f *fakeSpam) CheckStored(_ context.Context, _ string, rcpts []string) (spampkg.Verdict, error) {
+	f.calls++
+	f.rcpts = rcpts
+	return f.verdict, f.err
+}
+
+func TestRspamdVerdictPicksFolder(t *testing.T) {
+	cases := []struct {
+		name       string
+		verdict    spampkg.Verdict
+		err        error
+		rawKey     *string
+		wantFolder string
+		wantScore  *int
+		wantCalls  int
+	}{
+		{"spam action", spampkg.Verdict{Score: 10.5, Action: "add header"}, nil, ptr("raw/1"), "spam", ptr(11), 1},
+		{"reject action", spampkg.Verdict{Score: 16, Action: "reject"}, nil, ptr("raw/2"), "spam", ptr(16), 1},
+		// Rspamd's action decides, not the old score >= 5 rule.
+		{"greylist is not spam", spampkg.Verdict{Score: 5.2, Action: "greylist"}, nil, ptr("raw/3"), "inbox", ptr(5), 1},
+		{"clean", spampkg.Verdict{Score: -1.2, Action: "no action"}, nil, ptr("raw/4"), "inbox", ptr(-1), 1},
+		// Rspamd down: the mail still arrives, in the inbox, unscored.
+		{"check fails open", spampkg.Verdict{}, errors.New("connection refused"), ptr("raw/5"), "inbox", nil, 1},
+		{"no raw copy, no check", spampkg.Verdict{Action: "reject"}, nil, nil, "inbox", nil, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s, pool, _ := setup(t)
+			ctx := context.Background()
+			f := &fakeSpam{verdict: tc.verdict, err: tc.err}
+			s.Spam = f
+			p := msg("hi@a.test", "", "hello")
+			p.RawKey = tc.rawKey
+			res, err := s.Ingest(ctx, p, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var folder string
+			var score *int
+			if err := pool.QueryRow(ctx, `SELECT folder::text, spam_score FROM message WHERE id = $1`, res.Stored[0]).Scan(&folder, &score); err != nil {
+				t.Fatal(err)
+			}
+			if folder != tc.wantFolder {
+				t.Errorf("folder = %s, want %s", folder, tc.wantFolder)
+			}
+			if (score == nil) != (tc.wantScore == nil) || (score != nil && *score != *tc.wantScore) {
+				t.Errorf("spam_score = %v, want %v", score, tc.wantScore)
+			}
+			if f.calls != tc.wantCalls {
+				t.Errorf("checks = %d, want %d", f.calls, tc.wantCalls)
+			}
+			if tc.wantCalls > 0 && (len(f.rcpts) != 1 || f.rcpts[0] != "hi@a.test") {
+				t.Errorf("rcpts = %v", f.rcpts)
+			}
+		})
 	}
 }

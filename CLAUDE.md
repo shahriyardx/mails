@@ -96,6 +96,7 @@ internal/send         compose/send, MIME (go-mail), drafts, replies, outbox work
 internal/delivery     /api/ses/events (SNS verify), blocked list, log, metrics, overview
 internal/cloudflare   token, worker deploy, routing, subdomain MX; cffake for tests
 internal/push         web push (webpush-go)
+internal/spam         Rspamd client: score inbound mail, learn from Report spam / Not spam
 internal/setup        first-run wizard state (settings row)
 internal/apikey       keys (sha256), scopes, presets, reach
 internal/idempotency  Idempotency-Key replay with advisory lock

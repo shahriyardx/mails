@@ -39,6 +39,12 @@ type Config struct {
 	VAPIDPrivateKey string `env:"VAPID_PRIVATE_KEY"`
 	VAPIDSubject    string `env:"VAPID_SUBJECT" envDefault:"mailto:admin@localhost"`
 
+	// Rspamd spam filtering (compose.yaml, deploy/rspamd). Off when
+	// RSPAMD_URL is empty: then only a failed DMARC goes to Spam.
+	RspamdURL           string `env:"RSPAMD_URL"`
+	RspamdControllerURL string `env:"RSPAMD_CONTROLLER_URL"`
+	RspamdPassword      string `env:"RSPAMD_PASSWORD"`
+
 	RunMigrations bool `env:"RUN_MIGRATIONS_ON_BOOT" envDefault:"true"`
 	// Set false to drive the send queue from another process.
 	OutboxWorker bool `env:"OUTBOX_WORKER" envDefault:"true"`
