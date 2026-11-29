@@ -32,7 +32,9 @@ set environment variables:
    provides. It stores what the filter learns. A few MB.
 2. Deploy **Rspamd**: the image `ghcr.io/shahriyardx/mails:rspamd-<version>`,
    with the same version as Mails (for example `mails:rspamd-0.3.6` next to
-   `mails:0.3.6`). Do not publish its ports. Set:
+   `mails:0.3.6`). Set its port to **11333**: the image also lists 11332,
+   which is turned off, and a health check there fails. Do not give it a
+   domain. Set:
 
    | Variable | Value |
    | --- | --- |

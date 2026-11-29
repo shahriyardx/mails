@@ -73,7 +73,8 @@ from `mailbox` when a catch-all caught it.
 
 `spf`, `dkim`, `dmarc`, `mailed_by`, `signed_by` and `tls` are `null` unless
 the inbound worker is set to trust Cloudflare's authentication results. See
-[Receiving mail](/docs/guide/receiving). `spam_score` is always `null`.
+[Receiving mail](/docs/guide/receiving). `spam_score` is set only when
+[spam filtering](/docs/guide/spam) is on.
 
 The body is **not** included: it can be megabytes. Fetch it with
 [`GET /messages/:id`](/docs/api/messages#read-one) when you need it.

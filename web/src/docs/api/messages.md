@@ -103,8 +103,9 @@ inbound worker is told to trust Cloudflare's results (`TRUST_AUTH_RESULTS`),
 because nothing in a message proves Cloudflare wrote that header. See
 [Receiving mail](/docs/guide/receiving).
 
-`spam_score` is always `null`. The only score a message could carry is one the
-sender wrote.
+`spam_score` is Rspamd's score, rounded, when
+[spam filtering](/docs/guide/spam) is on. Otherwise it is `null`: a score the
+sender wrote into the message is never trusted.
 
 ## Change one
 

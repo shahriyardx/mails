@@ -117,7 +117,7 @@ below.
 | `mailed_by` | The envelope sender's domain, when SPF passed for it |
 | `signed_by` | The domain of a passing DKIM signature, preferring the one that matches `From` |
 | `tls` | How the last hop reached Cloudflare: `TLS1.3`, `TLS1.2`, or `none` for plaintext |
-| `spam_score` | Always `null`. Nothing trustworthy supplies one |
+| `spam_score` | Rspamd's score, rounded, when [spam filtering](/docs/guide/spam) is on; otherwise `null` |
 
 **These are `null` until you turn them on.** They come from the
 `Authentication-Results` header Cloudflare adds, and nothing in a message
