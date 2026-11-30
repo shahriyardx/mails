@@ -10,11 +10,9 @@ message to a Worker, which posts it to your instance. The Worker is deployed
 
 **Create it in Cloudflare** (Settings → Inbound) opens Cloudflare's Create
 Token page with these permissions already ticked, for all accounts and zones,
-and the name "Mails". Cloudflare cannot pre-tick the Email Routing
-permissions, so add **Email Routing Rules → Edit** (and, for forwarding,
-**Email Routing Addresses → Edit**) yourself before you create it. By hand,
-it is My Profile → API Tokens → Create Token → Custom token, with these
-permissions:
+and the name "Mails"; untick Email Routing Addresses if you do not use
+forwarding. By hand, it is My Profile → API Tokens → Create Token → Custom
+token, with these permissions:
 
 ```
 Account → Workers Scripts     → Edit
