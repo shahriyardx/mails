@@ -168,7 +168,8 @@ func run() error {
 	idem := &idempotency.Store{DB: pool}
 	deps.V1 = &apiv1.API{
 		DB: pool, Keys: deps.Keys, Domains: deps.Domains, Mailboxes: mailboxes, Mail: mailSvc, Send: sender,
-		Delivery: deps.Delivery, Webhooks: hooks, Idem: idem, Events: hooks, BaseURL: cfg.AppURL + "/api/v1",
+		Delivery: deps.Delivery, Webhooks: hooks, Idem: idem, Events: hooks, Avatars: deps.Avatars,
+		BaseURL: cfg.AppURL + "/api/v1",
 	}
 	// Background workers stop claiming work when ctx ends but finish the job
 	// in hand; run waits for them before closing the pool.

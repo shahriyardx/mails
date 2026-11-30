@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The browser extension shows sender pictures (Gravatar, brand logos, site
+  icons), as the dashboard does. New `GET /api/v1/avatar?address=` (scope
+  `mail:read`) serves them to API keys.
+
 ## [0.3.8] - 2026-11-30
 
 Upgrading: redeploy the spam filter (`mails:rspamd` or `mails:rspamd-0.3.8`).

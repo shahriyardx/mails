@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/shahriyardx/mails/internal/apikey"
+	"github.com/shahriyardx/mails/internal/avatar"
 	"github.com/shahriyardx/mails/internal/delivery"
 	"github.com/shahriyardx/mails/internal/domain"
 	"github.com/shahriyardx/mails/internal/events"
@@ -42,7 +43,8 @@ type API struct {
 	Webhooks  *webhook.Service
 	Idem      *idempotency.Store
 	Events    events.Sink
-	BaseURL   string // APP_URL + /api/v1
+	Avatars   *avatar.Service // sender pictures; nil answers 404
+	BaseURL   string          // APP_URL + /api/v1
 
 	limiters sync.Map // rate limit per minute -> *httprate.RateLimiter
 }
@@ -199,6 +201,7 @@ func (a *API) Routes() http.Handler {
 	r.Method("POST", "/threads/{id}/reply", a.h("mail:write", a.replyThread))
 	r.Method("DELETE", "/threads/{id}", a.h("mail:write", a.deleteThread))
 
+	r.Method("GET", "/avatar", a.h("mail:read", a.avatar))
 	r.Method("GET", "/messages", a.h("mail:read", a.listMessages))
 	r.Method("GET", "/messages/{id}", a.h("mail:read", a.getMessage))
 	r.Method("PATCH", "/messages/{id}", a.h("mail:write", a.patchMessage))
@@ -276,3 +279,14 @@ func nonNil(s []string) []string {
 
 // within reports whether id is in allowed (nil = everything).
 func within(allowed []string, id string) bool { return allowed == nil || slices.Contains(allowed, id) }
+
+// avatar serves a sender's picture, as /api/app/avatar does for the
+// dashboard (same service, same cache), for clients holding a key such as
+// the browser extension.
+func (a *API) avatar(w http.ResponseWriter, r *http.Request, _ *caller) (int, any, error) {
+	if a.Avatars == nil {
+		return 0, nil, httpx.NotFound("No picture")
+	}
+	avatar.Handler(a.Avatars).ServeHTTP(w, r)
+	return 0, nil, nil
+}

@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { browser } from "wxt/browser";
 import { Button, EmptyState, Icon, IconButton, Logo, RowSkeleton } from "@/components/kit";
 import { MailboxPicker } from "@/components/mailbox-picker";
 import { Menu } from "@/components/menu";
@@ -5,14 +7,15 @@ import { ThreadRow } from "@/components/thread-row";
 import { ThreadView } from "@/components/thread-view";
 import {
   ApiError,
-  type ThreadPatch,
   deleteThread,
   getThread,
   listMailboxes,
   listThreads,
   patchThread,
+  type ThreadPatch,
 } from "@/lib/api";
-import { cacheList, cacheMailboxes, cachedList, cachedMailboxes } from "@/lib/cache";
+import { AvatarProvider } from "@/lib/avatars";
+import { cachedList, cachedMailboxes, cacheList, cacheMailboxes } from "@/lib/cache";
 import { cx, dayGroup } from "@/lib/format";
 import { openTab, refreshBadge, useDebounced, useSettings, useUnread } from "@/lib/hooks";
 import { isConnected, watchesNothing } from "@/lib/settings";
@@ -20,13 +23,11 @@ import { useTheme } from "@/lib/theme";
 import {
   type ApiMailbox,
   type ApiThread,
-  VIEWS,
   VIEW_FOLDER,
   VIEW_LABEL,
+  VIEWS,
   type View,
 } from "@/lib/types";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { browser } from "wxt/browser";
 
 /**
  * The popup.
@@ -78,6 +79,14 @@ export function App({ inTab }: { inTab: boolean }) {
   }, [inTab]);
 
   const connected = settings ? isConnected(settings) : false;
+  // Where sender pictures come from (lib/avatars.tsx); stable while the
+  // address and key stay the same, so pictures are not fetched again.
+  const baseUrl = settings?.baseUrl;
+  const apiKey = settings?.apiKey;
+  const avatarSource = useMemo(
+    () => (baseUrl && apiKey ? { baseUrl, apiKey } : null),
+    [baseUrl, apiKey],
+  );
 
   /* ------------------------------------------------------------- the list */
 
@@ -416,84 +425,88 @@ export function App({ inTab }: { inTab: boolean }) {
    */
   if (wide) {
     return (
-      <div className="flex h-full bg-background">
-        <Rail
-          view={view}
-          onChange={(next) => {
-            setView(next);
-            closeThread();
-          }}
-          onOpenApp={() => openTab(`${settings.baseUrl}/mail/all/inbox`)}
-        />
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar
+      <AvatarProvider value={avatarSource}>
+        <div className="flex h-full bg-background">
+          <Rail
             view={view}
-            search={search}
-            onSearch={setSearch}
-            loading={loading}
-            onRefresh={() => {
-              void load();
-              refreshBadge();
+            onChange={(next) => {
+              setView(next);
+              closeThread();
             }}
-            mailboxes={mailboxes}
-            watchAll={settings.watchAll}
-            chosen={settings.mailboxIds}
-            onChoose={(choice) => void update(choice)}
+            onOpenApp={() => openTab(`${settings.baseUrl}/mail/all/inbox`)}
           />
 
-          <div className="flex min-h-0 flex-1">
-            <div className="flex w-[380px] shrink-0 flex-col border-r border-border xl:w-[420px]">
-              {rows}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <TopBar
+              view={view}
+              search={search}
+              onSearch={setSearch}
+              loading={loading}
+              onRefresh={() => {
+                void load();
+                refreshBadge();
+              }}
+              mailboxes={mailboxes}
+              watchAll={settings.watchAll}
+              chosen={settings.mailboxIds}
+              onChoose={(choice) => void update(choice)}
+            />
+
+            <div className="flex min-h-0 flex-1">
+              <div className="flex w-[380px] shrink-0 flex-col border-r border-border xl:w-[420px]">
+                {rows}
+              </div>
+              <div className="min-w-0 flex-1">{reading}</div>
             </div>
-            <div className="min-w-0 flex-1">{reading}</div>
           </div>
         </div>
-      </div>
+      </AvatarProvider>
     );
   }
 
   return (
-    <div className="flex h-full flex-col bg-background">
-      {openId ? null : (
-        <Header
-          view={view}
-          inTab={inTab}
-          search={search}
-          onSearch={setSearch}
-          onRefresh={() => {
-            void load();
-            refreshBadge();
-          }}
-          loading={loading}
-          mailboxes={mailboxes}
-          watchAll={settings.watchAll}
-          chosen={settings.mailboxIds}
-          onChoose={(choice) => void update(choice)}
-          onOpenApp={() => openTab(`${settings.baseUrl}/mail/all/inbox`)}
-        />
-      )}
+    <AvatarProvider value={avatarSource}>
+      <div className="flex h-full flex-col bg-background">
+        {openId ? null : (
+          <Header
+            view={view}
+            inTab={inTab}
+            search={search}
+            onSearch={setSearch}
+            onRefresh={() => {
+              void load();
+              refreshBadge();
+            }}
+            loading={loading}
+            mailboxes={mailboxes}
+            watchAll={settings.watchAll}
+            chosen={settings.mailboxIds}
+            onChoose={(choice) => void update(choice)}
+            onOpenApp={() => openTab(`${settings.baseUrl}/mail/all/inbox`)}
+          />
+        )}
 
-      <div className="min-h-0 flex-1">
-        {openId ? <div className="h-full animate-fade-in">{reading}</div> : list}
+        <div className="min-h-0 flex-1">
+          {openId ? <div className="h-full animate-fade-in">{reading}</div> : list}
+        </div>
+
+        {openId ? null : (
+          <footer className="flex h-12 shrink-0 items-center gap-3 border-t border-border px-4">
+            <span className="text-[12.5px] text-muted-foreground">
+              {unread === null ? "" : unread === 0 ? "All read" : `${unread} unread`}
+            </span>
+            <Button
+              variant="primary"
+              icon="edit"
+              className="ml-auto"
+              onClick={() => openTab(`${settings.baseUrl}/mail/all/inbox?compose=1`)}
+            >
+              Write
+            </Button>
+          </footer>
+        )}
       </div>
-
-      {openId ? null : (
-        <footer className="flex h-12 shrink-0 items-center gap-3 border-t border-border px-4">
-          <span className="text-[12.5px] text-muted-foreground">
-            {unread === null ? "" : unread === 0 ? "All read" : `${unread} unread`}
-          </span>
-          <Button
-            variant="primary"
-            icon="edit"
-            className="ml-auto"
-            onClick={() => openTab(`${settings.baseUrl}/mail/all/inbox?compose=1`)}
-          >
-            Write
-          </Button>
-        </footer>
-      )}
-    </div>
+    </AvatarProvider>
   );
 }
 
@@ -569,12 +582,7 @@ function Header({
         <IconButton icon="open_in_new" label="Open Mails" onClick={onOpenApp} />
         <Menu
           trigger={({ open, toggle }) => (
-            <IconButton
-              icon="more_vert"
-              label="More"
-              aria-expanded={open}
-              onClick={toggle}
-            />
+            <IconButton icon="more_vert" label="More" aria-expanded={open} onClick={toggle} />
           )}
           items={[
             { icon: "refresh", label: loading ? "Refreshing…" : "Refresh", onSelect: onRefresh },
@@ -827,7 +835,12 @@ function ViewTabs({
                 <Icon name="expand_more" size={16} className="ml-0.5" />
               </Tab>
             ) : (
-              <IconButton icon="more_horiz" label="More views" aria-expanded={open} onClick={toggle} />
+              <IconButton
+                icon="more_horiz"
+                label="More views"
+                aria-expanded={open}
+                onClick={toggle}
+              />
             )
           }
         />

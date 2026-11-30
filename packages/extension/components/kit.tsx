@@ -1,6 +1,7 @@
-import { cx, hueFor, initialsFor } from "@/lib/format";
 import type React from "react";
 import { useEffect, useId, useState } from "react";
+import { useAvatar } from "@/lib/avatars";
+import { cx, hueFor, initialsFor } from "@/lib/format";
 
 /**
  * The handful of controls the popup is built from.
@@ -331,8 +332,9 @@ const AVATAR_SIZES = {
 } as const;
 
 /**
- * Initials on a tint whose hue comes from the address (web's avatar). No
- * picture: the dashboard's avatar endpoint needs a session, not an API key.
+ * Initials on a tint whose hue comes from the address (web's avatar), with
+ * the sender's picture laid over once it has loaded (lib/avatars.tsx). A
+ * missing or broken picture leaves the initials.
  */
 export function Avatar({
   name,
@@ -348,11 +350,13 @@ export function Avatar({
   square?: boolean;
   className?: string;
 }) {
+  const picture = useAvatar(address);
+  const [shown, setShown] = useState<string | null>(null);
   return (
     <span
       aria-hidden
       className={cx(
-        "avatar-tint inline-grid shrink-0 select-none place-items-center font-semibold",
+        "avatar-tint relative inline-grid shrink-0 select-none place-items-center overflow-hidden font-semibold",
         square ? "rounded-[10px]" : "rounded-full",
         AVATAR_SIZES[size],
         className,
@@ -360,6 +364,18 @@ export function Avatar({
       style={{ "--h": hueFor(address || name || "?") } as React.CSSProperties}
     >
       {initialsFor(name, address)}
+      {picture ? (
+        <img
+          src={picture}
+          alt=""
+          onLoad={() => setShown(picture)}
+          onError={() => setShown(null)}
+          className={cx(
+            "absolute inset-0 size-full bg-white object-cover",
+            shown === picture ? "opacity-100" : "opacity-0",
+          )}
+        />
+      ) : null}
     </span>
   );
 }
@@ -374,7 +390,15 @@ export function Logo({ className }: { className?: string }) {
       <clipPath id={clip}>
         <rect width="128" height="64" />
       </clipPath>
-      <rect x="22" y="22" width="84" height="84" rx="16" fill="#8f80f0" transform="rotate(45 64 64)" />
+      <rect
+        x="22"
+        y="22"
+        width="84"
+        height="84"
+        rx="16"
+        fill="#8f80f0"
+        transform="rotate(45 64 64)"
+      />
       <rect
         x="22"
         y="22"

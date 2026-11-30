@@ -16,6 +16,7 @@ import (
 	"github.com/shahriyardx/mails/internal/addr"
 	"github.com/shahriyardx/mails/internal/apikey"
 	"github.com/shahriyardx/mails/internal/apiv1"
+	"github.com/shahriyardx/mails/internal/avatar"
 	"github.com/shahriyardx/mails/internal/db/dbtest"
 	"github.com/shahriyardx/mails/internal/delivery"
 	"github.com/shahriyardx/mails/internal/domain"
@@ -59,6 +60,8 @@ func setup(t *testing.T) *env {
 		Send:     &send.Service{DB: pool, SES: fake, Store: store, Mailboxes: mailboxes, Mail: mailSvc, Hub: hub, Now: time.Now},
 		Delivery: &delivery.Service{DB: pool, SES: fake, Hub: hub, Now: time.Now},
 		Webhooks: hooks, Idem: &idempotency.Store{DB: pool}, Events: hooks, BaseURL: "https://m.test/api/v1",
+		// Only cached pictures in tests: no HTTP client, no outside lookups.
+		Avatars: &avatar.Service{DB: pool, Now: time.Now},
 	}
 	srv := httptest.NewServer(a.Routes())
 	t.Cleanup(srv.Close)
@@ -379,5 +382,36 @@ func TestDomainKeySeesItsDomainWebhook(t *testing.T) {
 	}
 	if r := e.call(t, dom, "POST", "/labels", map[string]string{"name": "x"}); r.code != 403 {
 		t.Fatalf("label write by restricted key: %d", r.code)
+	}
+}
+
+// The extension shows sender pictures through its key, like the dashboard.
+func TestAvatarNeedsMailRead(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	_, err := e.pool.Exec(ctx, `INSERT INTO avatar (key, found, content_type, data) VALUES
+		('g:ada@pics.test', true, 'image/png', '\x89504e47'), ('g:nobody@pics.test', false, NULL, NULL),
+		('d:pics.test', false, NULL, NULL)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reader := e.key(t, apikey.Input{Scopes: []string{"mail:read"}})
+	sendOnly := e.key(t, apikey.Input{Scopes: []string{"emails:send"}})
+
+	r := e.call(t, reader, "GET", "/avatar?address=ada@pics.test", nil)
+	if r.code != 200 || r.header.Get("Content-Type") != "image/png" || r.raw != "\x89PNG" {
+		t.Fatalf("picture: %d %q %q", r.code, r.header.Get("Content-Type"), r.raw)
+	}
+	if r.header.Get("Cache-Control") == "" {
+		t.Error("no Cache-Control: the extension would ask again on every open")
+	}
+	if r := e.call(t, reader, "GET", "/avatar?address=nobody@pics.test", nil); r.code != 404 {
+		t.Errorf("no picture: %d", r.code)
+	}
+	if r := e.call(t, sendOnly, "GET", "/avatar?address=ada@pics.test", nil); r.code != 403 {
+		t.Errorf("without mail:read: %d", r.code)
+	}
+	if r := e.call(t, "", "GET", "/avatar?address=ada@pics.test", nil); r.code != 401 {
+		t.Errorf("without a key: %d", r.code)
 	}
 }

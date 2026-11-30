@@ -178,3 +178,20 @@ second request.
 
 An attachment is only reachable **through a message this key may read**.
 Files uploaded in the dashboard and not yet sent are not reachable at all.
+
+## Sender pictures
+
+```
+GET /api/v1/avatar?address=ada@example.com
+```
+
+Scope: `mail:read`
+
+The picture the dashboard shows for a sender: their Gravatar, else their
+domain's brand logo (BIMI), else the domain's site icon. The server looks it
+up and answers with the image itself (`image/png`, `image/svg+xml`, …), so
+the outside service never learns who mails you. `404` when there is none.
+
+Answers are cached on the server, and the response says how long a client
+may keep it (`Cache-Control: private`, a day for a picture, an hour for a
+`404`). The browser extension uses this to show pictures in its list.
