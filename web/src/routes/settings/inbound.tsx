@@ -30,7 +30,7 @@ import {
  * A note only where the permission is easy to get wrong. key/type pre-tick
  * them on Cloudflare's Create Token page (cloudflareTokenUrl).
  */
-type Permission = TokenPermission & { perm: string; note?: string };
+type Permission = Partial<TokenPermission> & { perm: string; note?: string };
 const REQUIRED: Permission[] = [
   { perm: "Account → Workers Scripts → Edit", key: "workers_scripts", type: "edit" },
   { perm: "Account → Workers R2 Storage → Edit", key: "workers_r2", type: "edit" },
@@ -43,9 +43,7 @@ const REQUIRED: Permission[] = [
   },
   {
     perm: "Zone → Email Routing Rules → Edit",
-    key: "email_routing_rules",
-    type: "edit",
-    note: "Check it is ticked: Cloudflare may not pre-tick this one.",
+    note: "Add this one yourself: Cloudflare cannot pre-tick it.",
   },
   { perm: "Zone → DNS → Edit", key: "dns", type: "edit" },
 ];
@@ -53,14 +51,18 @@ const REQUIRED: Permission[] = [
 const OPTIONAL: Permission[] = [
   {
     perm: "Account → Email Routing Addresses → Edit",
-    key: "email_routing_addresses",
-    type: "edit",
-    note: "For forwarding. The account one, not the zone one with a similar name. Tick it yourself if Cloudflare did not.",
+    note: "For forwarding. Add it yourself (Cloudflare cannot pre-tick it); the account one, not the zone one with a similar name.",
   },
 ];
 
-/** Cloudflare's Create Token page with every permission above ticked. */
-const TOKEN_URL = cloudflareTokenUrl([...REQUIRED, ...OPTIONAL]);
+/**
+ * Cloudflare's Create Token page with the permissions above ticked. Only
+ * those with a documented template key: Cloudflare publishes none for Email
+ * Routing, and drops an unknown key without a word.
+ */
+const TOKEN_URL = cloudflareTokenUrl(
+  [...REQUIRED, ...OPTIONAL].flatMap(({ key, type }) => (key && type ? [{ key, type }] : [])),
+);
 
 /** Cloudflare: the token, the inbound worker and which domains receive. */
 export default function Inbound() {
