@@ -506,6 +506,20 @@ export interface ZoneStatus {
   catch_all_to_worker: boolean;
 }
 
+/** domain.PublishStep: one record of POST /api/app/domains/:id/dns/publish. */
+export interface PublishStep {
+  kind: string;
+  name: string;
+  purpose: string;
+  action: "created" | "updated" | "unchanged" | "kept" | "skipped";
+  note?: string;
+}
+
+export interface PublishResult {
+  domain: Domain;
+  steps: PublishStep[];
+}
+
 /** cloudflare.Status: GET /api/app/inbound. */
 export interface InboundStatus {
   connected: boolean;

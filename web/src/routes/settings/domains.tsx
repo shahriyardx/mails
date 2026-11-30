@@ -23,7 +23,9 @@ import {
   useAddDomain,
   useDomains,
   useImportDomains,
+  useInbound,
   useOwnDkim,
+  usePublishDns,
   useRemoveDomain,
   useUpdateDomain,
   useVerifyDomain,
@@ -36,6 +38,7 @@ import {
   domainSummary,
   nestDomains,
   ownDkimAction,
+  publishSummary,
   relativeName,
 } from "@/lib/settings";
 import type { DnsRecord, Domain } from "@/lib/types";
@@ -316,6 +319,8 @@ function DomainDetails({ domain }: { domain: Domain }) {
   const update = useUpdateDomain();
   const verify = useVerifyDomain();
   const ownDkim = useOwnDkim();
+  const publish = usePublishDns();
+  const cloudflare = useInbound();
   const checks = domainChecks(domain);
   const summary = domainSummary(domain);
   const dkimAction = ownDkimAction(domain);
@@ -345,6 +350,25 @@ function DomainDetails({ domain }: { domain: Domain }) {
             }
           >
             {dkimAction === "replace" ? "Generate new DKIM key" : "Use one TXT record for DKIM"}
+          </Button>
+        )}
+        {cloudflare.data?.connected && domain.records.length > 0 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            icon="cloud"
+            loading={publish.isPending}
+            onClick={() =>
+              publish.mutateAsync(domain.id).then(
+                (result) => {
+                  const summary = publishSummary(result.steps);
+                  (summary.ok ? toast.success : toast.warning)(summary.text);
+                },
+                (error) => toast.error(errorMessage(error)),
+              )
+            }
+          >
+            Publish to Cloudflare
           </Button>
         )}
         <Button

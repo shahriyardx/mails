@@ -146,7 +146,7 @@ func run() error {
 		Hub:  hub,
 		Domains: &domain.Service{
 			DB: pool, SES: sesClient, DNS: net.DefaultResolver, Region: cfg.AWSRegion,
-			Selector: cfg.SESDKIMSelector, MailFromPrefix: cfg.SESMailFromPrefix, Now: time.Now,
+			Selector: cfg.SESDKIMSelector, MailFromPrefix: cfg.SESMailFromPrefix, Now: time.Now, Publisher: cf,
 		},
 		Mailboxes: mailboxes,
 		Inbound: &inbound.Service{DB: pool, Hub: hub, Now: time.Now,

@@ -80,6 +80,14 @@ func Routes(s *Service) http.Handler {
 		httpx.JSON(w, 200, d)
 		return nil
 	}))
+	r.Method("POST", "/{id}/dns/publish", httpx.Handler(func(w http.ResponseWriter, r *http.Request) error {
+		d, steps, err := s.PublishDNS(r.Context(), chi.URLParam(r, "id"))
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, 200, map[string]any{"domain": d, "steps": steps})
+		return nil
+	}))
 	r.Method("POST", "/{id}/own-dkim", httpx.Handler(func(w http.ResponseWriter, r *http.Request) error {
 		d, err := s.UseOwnDKIMKey(r.Context(), chi.URLParam(r, "id"))
 		if err != nil {

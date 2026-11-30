@@ -1,6 +1,14 @@
 // Pure helpers behind the settings pages: DNS names, domain status, filter
 // forms, Cloudflare receiving results. No React, so they are unit tested.
-import type { Domain, Filter, FilterFolder, FilterInput, Label, Receiving } from "./types";
+import type {
+  Domain,
+  Filter,
+  FilterFolder,
+  FilterInput,
+  Label,
+  PublishStep,
+  Receiving,
+} from "./types";
 
 // ---- Domains --------------------------------------------------------------
 
@@ -92,6 +100,25 @@ export function ownDkimAction(d: Domain): "swap" | "replace" | null {
   const dkim = d.records.filter((r) => r.purpose.startsWith("DKIM"));
   if (d.dkim_origin === "EXTERNAL") return dkim.some((r) => r.informational) ? "replace" : null;
   return dkim.filter((r) => r.kind === "CNAME").length > 1 ? "swap" : null;
+}
+
+/** One sentence for what "Publish to Cloudflare" did. */
+export function publishSummary(steps: PublishStep[]): { ok: boolean; text: string } {
+  const count = (action: PublishStep["action"]) => steps.filter((s) => s.action === action).length;
+  const parts: string[] = [];
+  const added = count("created");
+  const updated = count("updated");
+  const same = count("unchanged");
+  if (added) parts.push(`${added} added`);
+  if (updated) parts.push(`${updated} updated`);
+  if (same) parts.push(`${same} already right`);
+  if (count("kept")) parts.push("your DMARC policy kept");
+  const skipped = steps.filter((s) => s.action === "skipped");
+  let text = parts.length ? `Cloudflare: ${parts.join(", ")}.` : "Cloudflare: nothing to do.";
+  if (skipped.length) {
+    text += ` Skipped ${skipped.map((s) => `${s.name} (${s.note ?? "see the record"})`).join("; ")}.`;
+  }
+  return { ok: skipped.length === 0, text };
 }
 
 // ---- Mailboxes ------------------------------------------------------------

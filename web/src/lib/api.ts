@@ -50,6 +50,7 @@ import type {
   Overview,
   Page,
   Preferences,
+  PublishResult,
   PushState,
   ReportingStatus,
   SendResult,
@@ -627,6 +628,16 @@ export function useOwnDkim() {
   return useMutation({
     mutationFn: (id: string) => api<Domain>(`/api/app/domains/${id}/own-dkim`, { method: "POST" }),
     onSuccess: (domain) => storeDomain(client, domain),
+  });
+}
+
+/** Writes a domain's DNS records into Cloudflare, then re-checks it. */
+export function usePublishDns() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api<PublishResult>(`/api/app/domains/${id}/dns/publish`, { method: "POST" }),
+    onSuccess: (result) => storeDomain(client, result.domain),
   });
 }
 

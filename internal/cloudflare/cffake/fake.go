@@ -19,6 +19,10 @@ type Fake struct {
 	Routing  map[string]bool
 	CatchAll map[string]string
 	MX       map[string][]cloudflare.MX // by record name
+	// DNS holds TXT, CNAME and MX records written with PutDNSRecord (and any
+	// a test seeds), in one list.
+	DNS      []cloudflare.DNSRecord
+	nextID   int
 	Dests    []cloudflare.Destination
 	Uploaded []cloudflare.Binding
 	Script   []byte
@@ -153,4 +157,40 @@ func (f *Fake) DeleteDestination(_ context.Context, _, id string) error {
 		}
 	}
 	return f.check()
+}
+
+func (f *Fake) DNSRecords(_ context.Context, _, name string) ([]cloudflare.DNSRecord, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.check(); err != nil {
+		return nil, err
+	}
+	var out []cloudflare.DNSRecord
+	for _, r := range f.DNS {
+		if r.Name == name {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+func (f *Fake) PutDNSRecord(_ context.Context, _ string, rec cloudflare.DNSRecord, _ string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.check(); err != nil {
+		return err
+	}
+	if rec.ID == "" {
+		f.nextID++
+		rec.ID = fmt.Sprintf("rec_%d", f.nextID)
+		f.DNS = append(f.DNS, rec)
+		return nil
+	}
+	for i, r := range f.DNS {
+		if r.ID == rec.ID {
+			f.DNS[i] = rec
+			return nil
+		}
+	}
+	return &cloudflare.Error{Codes: []int{81044}, Message: "Record does not exist"}
 }

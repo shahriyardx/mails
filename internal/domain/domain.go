@@ -78,6 +78,9 @@ type Service struct {
 	Selector       string // DKIM selector for keys we generate
 	MailFromPrefix string // "mail" gives mail.example.com
 	Now            func() time.Time
+	// Publisher writes DNS records (Cloudflare). Optional: nil means the
+	// owner adds records by hand.
+	Publisher DNSPublisher
 }
 
 func finish(d *Domain) *Domain {

@@ -8,6 +8,11 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **Publish to Cloudflare** on a domain: writes its DKIM, return-path and
+  SPF records (and DMARC if there is none) into its Cloudflare zone with the
+  connected token, then re-checks it. An existing SPF keeps its own parts
+  and `all`; an existing DMARC policy is never changed.
+
 - The browser extension shows sender pictures (Gravatar, brand logos, site
   icons), as the dashboard does. New `GET /api/v1/avatar?address=` (scope
   `mail:read`) serves them to API keys.

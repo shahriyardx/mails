@@ -45,6 +45,26 @@ The mail-from subdomain is `mail.yourdomain.com` unless you set
 SPF and DMARC are probed by Mails itself rather than by SES, so the ticks next
 to them mean "we can see it resolving in DNS".
 
+## Publishing the records with Cloudflare
+
+If the domain's DNS is on Cloudflare and a Cloudflare token is connected
+(Settings → Inbound), **Publish to Cloudflare** on the domain writes its
+records for you, then checks the domain again. The token needs
+`DNS → Edit` on that zone, which the receiving setup already asks for.
+
+It only changes what Mails needs, and never takes away a choice you made:
+
+| Record | What publishing does |
+| --- | --- |
+| DKIM | Creates it, or replaces an old key at the same name |
+| Return path MX and SPF | Creates them, or corrects them |
+| SPF on the domain | Keeps your record and adds only the missing `include:` parts, before its `all`. Your `-all` or `~all` stays |
+| DMARC | Creates one only if there is none. An existing policy stays as it is |
+
+A CNAME is never written over other records with the same name; that step
+is skipped and named in the message. Running it again is safe: what is
+already right is left alone.
+
 ## Subdomains are free
 
 A subdomain of a domain you have already verified needs **nothing**. Add

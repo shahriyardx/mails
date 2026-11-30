@@ -8,6 +8,7 @@ import {
   formFromFilter,
   nestDomains,
   ownDkimAction,
+  publishSummary,
   receivingNote,
   relativeName,
   validateFilter,
@@ -219,5 +220,31 @@ describe("push helpers", () => {
       ),
     ).toBe("Edge on Windows");
     expect(describeBrowser("curl/8")).toBe("A browser");
+  });
+});
+
+describe("publishSummary", () => {
+  const step = (action: string, note?: string) =>
+    ({ kind: "TXT", name: "a.test", purpose: "x", action, note }) as Parameters<
+      typeof publishSummary
+    >[0][number];
+  it("counts what happened", () => {
+    expect(
+      publishSummary([
+        step("created"),
+        step("created"),
+        step("updated"),
+        step("unchanged"),
+        step("kept"),
+      ]),
+    ).toEqual({
+      ok: true,
+      text: "Cloudflare: 2 added, 1 updated, 1 already right, your DMARC policy kept.",
+    });
+  });
+  it("names what was skipped and why", () => {
+    const out = publishSummary([step("skipped", "A CNAME uses this name")]);
+    expect(out.ok).toBe(false);
+    expect(out.text).toBe("Cloudflare: nothing to do. Skipped a.test (A CNAME uses this name).");
   });
 });

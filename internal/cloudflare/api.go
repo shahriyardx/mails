@@ -44,6 +44,15 @@ type Destination struct {
 }
 
 // MX is one Email Routing MX host.
+// DNSRecord is one record in a zone, as publishing needs it.
+type DNSRecord struct {
+	ID       string
+	Type     string // TXT, CNAME, MX, ...
+	Name     string
+	Content  string
+	Priority int
+}
+
 type MX struct {
 	Host     string
 	Priority int
@@ -70,6 +79,12 @@ type API interface {
 	SetCatchAll(ctx context.Context, zone, script string) error
 	MXCount(ctx context.Context, zone, name string) (int, error)
 	AddMX(ctx context.Context, zone, name string, mx MX, comment string) error
+	// DNSRecords lists every record at exactly name. TXT content comes back
+	// unquoted and joined (see txtContent).
+	DNSRecords(ctx context.Context, zone, name string) ([]DNSRecord, error)
+	// PutDNSRecord creates rec, or replaces the record rec.ID when set. Only
+	// TXT, CNAME (never proxied) and MX.
+	PutDNSRecord(ctx context.Context, zone string, rec DNSRecord, comment string) error
 	Destinations(ctx context.Context, account string) ([]Destination, error)
 	AddDestination(ctx context.Context, account, email string) (*Destination, error)
 	DeleteDestination(ctx context.Context, account, id string) error
@@ -302,4 +317,62 @@ func (a *api) AddDestination(ctx context.Context, account, email string) (*Desti
 func (a *api) DeleteDestination(ctx context.Context, account, id string) error {
 	_, err := a.c.EmailRouting.Addresses.Delete(ctx, id, email_routing.AddressDeleteParams{AccountID: cf.F(account)})
 	return wrap(err)
+}
+
+func (a *api) DNSRecords(ctx context.Context, zone, name string) ([]DNSRecord, error) {
+	page, err := a.c.DNS.Records.List(ctx, dns.RecordListParams{
+		ZoneID: cf.F(zone),
+		Name:   cf.F(dns.RecordListParamsName{Exact: cf.F(name)}),
+	})
+	if err != nil {
+		return nil, wrap(err)
+	}
+	out := make([]DNSRecord, 0, len(page.Result))
+	for _, r := range page.Result {
+		rec := DNSRecord{ID: r.ID, Type: string(r.Type), Name: r.Name, Content: r.Content, Priority: int(r.Priority)}
+		if rec.Type == "TXT" {
+			rec.Content = txtContent(rec.Content)
+		}
+		out = append(out, rec)
+	}
+	return out, nil
+}
+
+func (a *api) PutDNSRecord(ctx context.Context, zone string, rec DNSRecord, comment string) error {
+	var body interface {
+		dns.RecordNewParamsBodyUnion
+		dns.RecordUpdateParamsBodyUnion
+	}
+	switch rec.Type {
+	case "TXT":
+		body = dns.TXTRecordParam{Name: cf.F(rec.Name), Content: cf.F(rec.Content), TTL: cf.F(dns.TTL1),
+			Type: cf.F(dns.TXTRecordTypeTXT), Comment: cf.F(comment)}
+	case "CNAME":
+		// Never proxied: DKIM and mail lookups need the real target.
+		body = dns.CNAMERecordParam{Name: cf.F(rec.Name), Content: cf.F(rec.Content), TTL: cf.F(dns.TTL1),
+			Type: cf.F(dns.CNAMERecordTypeCNAME), Proxied: cf.F(false), Comment: cf.F(comment)}
+	case "MX":
+		body = dns.MXRecordParam{Name: cf.F(rec.Name), Content: cf.F(rec.Content), Priority: cf.F(float64(rec.Priority)),
+			TTL: cf.F(dns.TTL1), Type: cf.F(dns.MXRecordTypeMX), Comment: cf.F(comment)}
+	default:
+		return fmt.Errorf("cloudflare: cannot write a %s record", rec.Type)
+	}
+	var err error
+	if rec.ID == "" {
+		_, err = a.c.DNS.Records.New(ctx, dns.RecordNewParams{ZoneID: cf.F(zone), Body: body})
+	} else {
+		_, err = a.c.DNS.Records.Update(ctx, rec.ID, dns.RecordUpdateParams{ZoneID: cf.F(zone), Body: body})
+	}
+	return wrap(err)
+}
+
+// txtContent turns Cloudflare's TXT content into the text a resolver joins:
+// it may come quoted, and split into "..." "..." chunks of 255.
+func txtContent(s string) string {
+	s = strings.TrimSpace(s)
+	if !strings.HasPrefix(s, `"`) || !strings.HasSuffix(s, `"`) {
+		return s
+	}
+	parts := strings.Split(s[1:len(s)-1], `" "`)
+	return strings.ReplaceAll(strings.Join(parts, ""), `\"`, `"`)
 }
