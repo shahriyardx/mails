@@ -6,17 +6,21 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.9] - 2026-11-30
+
+Upgrading: deploy `mails:0.3.9`, then install the new browser extension zip
+from this release. To publish DNS from the dashboard, the Cloudflare token
+needs DNS -> Edit (the receiving setup already asks for it).
+
 ### Added
 
 - **Create it in Cloudflare** opens the Create Token page with all seven of
   Mails' permissions ticked, Email Routing included (all accounts and zones,
   named "Mails").
-
 - **Publish to Cloudflare** on a domain: writes its DKIM, return-path and
   SPF records (and DMARC if there is none) into its Cloudflare zone with the
   connected token, then re-checks it. An existing SPF keeps its own parts
   and `all`; an existing DMARC policy is never changed.
-
 - The browser extension shows sender pictures (Gravatar, brand logos, site
   icons), as the dashboard does. New `GET /api/v1/avatar?address=` (scope
   `mail:read`) serves them to API keys.
@@ -345,7 +349,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.9...HEAD
+[0.3.9]: https://github.com/shahriyardx/mails/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/shahriyardx/mails/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/shahriyardx/mails/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/shahriyardx/mails/compare/v0.3.5...v0.3.6
