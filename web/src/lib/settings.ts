@@ -102,6 +102,26 @@ export function ownDkimAction(d: Domain): "swap" | "replace" | null {
   return dkim.filter((r) => r.kind === "CNAME").length > 1 ? "swap" : null;
 }
 
+/** A permission on Cloudflare's Create Token page, by its template key. */
+export type TokenPermission = { key: string; type: "read" | "edit" };
+
+/**
+ * Cloudflare's Create Token page with these permissions ticked, for all
+ * accounts and zones, named "Mails". Keys Cloudflare does not know are
+ * dropped without a word, so the page still lists every permission.
+ * https://developers.cloudflare.com/fundamentals/api/how-to/account-owned-token-template/
+ */
+export function cloudflareTokenUrl(permissions: TokenPermission[]): string {
+  const keys = permissions.map(({ key, type }) => ({ key, type }));
+  const query = new URLSearchParams({
+    permissionGroupKeys: JSON.stringify(keys),
+    accountId: "*",
+    zoneId: "all",
+    name: "Mails",
+  });
+  return `https://dash.cloudflare.com/profile/api-tokens?${query}`;
+}
+
 /** One sentence for what "Publish to Cloudflare" did. */
 export function publishSummary(steps: PublishStep[]): { ok: boolean; text: string } {
   const count = (action: PublishStep["action"]) => steps.filter((s) => s.action === action).length;

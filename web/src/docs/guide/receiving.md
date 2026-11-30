@@ -8,8 +8,12 @@ message to a Worker, which posts it to your instance. The Worker is deployed
 
 ## The Cloudflare token
 
-Create an API token (My Profile → API Tokens → Create Token → Custom token)
-with these permissions:
+**Create it in Cloudflare** (Settings → Inbound) opens Cloudflare's Create
+Token page with these permissions already ticked, for all accounts and zones,
+and the name "Mails". Check the list before you create it: Cloudflare does
+not document the keys for the two Email Routing permissions, so tick those
+yourself if they are missing. By hand, it is My Profile → API Tokens → Create
+Token → Custom token, with these permissions:
 
 ```
 Account → Workers Scripts     → Edit

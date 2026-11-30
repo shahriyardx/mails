@@ -12,6 +12,7 @@ import {
 } from "@/components/kit";
 import { errorMessage, type InboundAction, useInbound, useInboundAction } from "@/lib/api";
 import { formatBytes, formatDateTime } from "@/lib/mail";
+import { cloudflareTokenUrl, type TokenPermission } from "@/lib/settings";
 import type { InboundStatus, ZoneStatus } from "@/lib/types";
 import {
   DangerRow,
@@ -24,28 +25,42 @@ import {
   StatusDot,
 } from "./parts";
 
-const TOKEN_URL = "https://dash.cloudflare.com/profile/api-tokens";
-
 /**
  * The permissions the server's Cloudflare calls need (internal/cloudflare).
- * A note only where the permission is easy to get wrong.
+ * A note only where the permission is easy to get wrong. key/type pre-tick
+ * them on Cloudflare's Create Token page (cloudflareTokenUrl).
  */
-type Permission = { perm: string; note?: string };
+type Permission = TokenPermission & { perm: string; note?: string };
 const REQUIRED: Permission[] = [
-  { perm: "Account → Workers Scripts → Edit" },
-  { perm: "Account → Workers R2 Storage → Edit" },
-  { perm: "Zone → Zone → Read" },
-  { perm: "Zone → Zone Settings → Edit", note: "Easy to miss: it turns Email Routing on." },
-  { perm: "Zone → Email Routing Rules → Edit" },
-  { perm: "Zone → DNS → Edit" },
+  { perm: "Account → Workers Scripts → Edit", key: "workers_scripts", type: "edit" },
+  { perm: "Account → Workers R2 Storage → Edit", key: "workers_r2", type: "edit" },
+  { perm: "Zone → Zone → Read", key: "zone", type: "read" },
+  {
+    perm: "Zone → Zone Settings → Edit",
+    key: "zone_settings",
+    type: "edit",
+    note: "Easy to miss: it turns Email Routing on.",
+  },
+  {
+    perm: "Zone → Email Routing Rules → Edit",
+    key: "email_routing_rules",
+    type: "edit",
+    note: "Check it is ticked: Cloudflare may not pre-tick this one.",
+  },
+  { perm: "Zone → DNS → Edit", key: "dns", type: "edit" },
 ];
 
 const OPTIONAL: Permission[] = [
   {
     perm: "Account → Email Routing Addresses → Edit",
-    note: "For forwarding. The account one, not the zone one with a similar name.",
+    key: "email_routing_addresses",
+    type: "edit",
+    note: "For forwarding. The account one, not the zone one with a similar name. Tick it yourself if Cloudflare did not.",
   },
 ];
+
+/** Cloudflare's Create Token page with every permission above ticked. */
+const TOKEN_URL = cloudflareTokenUrl([...REQUIRED, ...OPTIONAL]);
 
 /** Cloudflare: the token, the inbound worker and which domains receive. */
 export default function Inbound() {

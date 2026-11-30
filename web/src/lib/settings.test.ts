@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeBrowser, urlBase64ToUint8Array } from "./push";
 import {
+  cloudflareTokenUrl,
   describeFilter,
   domainChecks,
   domainSummary,
@@ -246,5 +247,24 @@ describe("publishSummary", () => {
     const out = publishSummary([step("skipped", "A CNAME uses this name")]);
     expect(out.ok).toBe(false);
     expect(out.text).toBe("Cloudflare: nothing to do. Skipped a.test (A CNAME uses this name).");
+  });
+});
+
+describe("cloudflareTokenUrl", () => {
+  it("pre-ticks the permissions on the Create Token page", () => {
+    const url = new URL(
+      cloudflareTokenUrl([
+        { key: "dns", type: "edit" },
+        { key: "zone", type: "read" },
+      ]),
+    );
+    expect(url.origin + url.pathname).toBe("https://dash.cloudflare.com/profile/api-tokens");
+    expect(JSON.parse(url.searchParams.get("permissionGroupKeys") ?? "")).toEqual([
+      { key: "dns", type: "edit" },
+      { key: "zone", type: "read" },
+    ]);
+    expect(url.searchParams.get("accountId")).toBe("*");
+    expect(url.searchParams.get("zoneId")).toBe("all");
+    expect(url.searchParams.get("name")).toBe("Mails");
   });
 });

@@ -8,6 +8,9 @@ All notable changes are listed here. The format follows
 
 ### Added
 
+- **Create it in Cloudflare** opens the Create Token page with Mails'
+  permissions ticked (all accounts and zones, named "Mails").
+
 - **Publish to Cloudflare** on a domain: writes its DKIM, return-path and
   SPF records (and DMARC if there is none) into its Cloudflare zone with the
   connected token, then re-checks it. An existing SPF keeps its own parts
