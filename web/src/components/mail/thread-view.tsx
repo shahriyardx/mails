@@ -95,6 +95,12 @@ interface ListContext {
   hrefFor: (threadId: string) => string;
 }
 
+/**
+ * The reading column grows with the screen: 660px on a laptop, 800px from
+ * 1536px wide, 1000px from 1920px, so a big monitor is not mostly margin.
+ */
+const READING_WIDTH = "max-w-165 2xl:max-w-200 3xl:max-w-250";
+
 export function ThreadView({
   threadId,
   backHref,
@@ -124,7 +130,7 @@ export function ThreadView({
   }
   if (query.isPending) {
     return (
-      <div className="mx-auto w-full max-w-165 space-y-5 px-8 pt-9.5">
+      <div className={cn("mx-auto w-full space-y-5 px-8 pt-9.5", READING_WIDTH)}>
         <Skeleton className="h-9 w-2/3" />
         <Skeleton className="h-40 w-full" />
       </div>
@@ -301,7 +307,7 @@ function Conversation({
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-24 sm:px-8 md:pb-10 lg:pt-9.5">
-        <div className="mx-auto w-full max-w-165">
+        <div className={cn("mx-auto w-full", READING_WIDTH)}>
           {/* Where you are on the left (folder, mailbox), actions on the right,
               always one row: the mailbox name truncates, the actions never wrap. */}
           <div className="border-b border-border pb-3">

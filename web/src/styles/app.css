@@ -85,6 +85,11 @@
   src: url("/fonts/material-symbols-rounded.woff2?v=4") format("woff2");
 }
 
+/* 3xl: big desktop monitors (the reading column widens again there). */
+@theme {
+  --breakpoint-3xl: 120rem;
+}
+
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Sora", "Inter", ui-sans-serif, system-ui, sans-serif;
