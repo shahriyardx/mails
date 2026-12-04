@@ -6,6 +6,15 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.11] - 2026-12-04
+
+Upgrading: deploy `mails:0.3.11`. Nothing to configure.
+
+### Changed
+
+- The conversation column grows with the screen: 660px on a laptop, 800px
+  from 1536px wide, 1000px from 1920px.
+
 ## [0.3.10] - 2026-12-04
 
 Upgrading: deploy `mails:0.3.10`, then install the new extension zip.
@@ -372,7 +381,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.10...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.11...HEAD
+[0.3.11]: https://github.com/shahriyardx/mails/compare/v0.3.10...v0.3.11
 [0.3.10]: https://github.com/shahriyardx/mails/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/shahriyardx/mails/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/shahriyardx/mails/compare/v0.3.7...v0.3.8
