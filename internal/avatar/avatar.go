@@ -66,6 +66,17 @@ var freemail = map[string]bool{
 }
 
 // Get returns the sender's picture, or nil when there is none.
+// Domain finds a domain's own picture (its BIMI logo or site icon), for
+// showing the domains you send from. Freemail domains have none worth
+// showing. Shares the cache with Get's domain fallback.
+func (s *Service) Domain(ctx context.Context, name string) (*Image, error) {
+	domain, ok := addr.NormalizeDomain(name)
+	if !ok || freemail[domain] {
+		return nil, nil
+	}
+	return s.cached(ctx, "d:"+domain, func(ctx context.Context) (*Image, error) { return s.brand(ctx, domain) })
+}
+
 func (s *Service) Get(ctx context.Context, address string) (*Image, error) {
 	a, ok := addr.Parse(address)
 	if !ok {
@@ -217,7 +228,13 @@ func deref(s *string) string {
 // 404 the browser may cache, so the page shows initials.
 func Handler(s *Service) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		img, err := s.Get(r.Context(), r.URL.Query().Get("address"))
+		var img *Image
+		var err error
+		if d := r.URL.Query().Get("domain"); d != "" {
+			img, err = s.Domain(r.Context(), d)
+		} else {
+			img, err = s.Get(r.Context(), r.URL.Query().Get("address"))
+		}
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		if err != nil || img == nil {

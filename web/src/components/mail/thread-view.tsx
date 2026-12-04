@@ -8,7 +8,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
   EmptyState,
   Icon,
@@ -332,11 +331,6 @@ function Conversation({
                   className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-tonal px-2 py-0.5 font-mono text-xs text-soft-foreground"
                   title={thread.mailbox}
                 >
-                  <span
-                    aria-hidden
-                    className="size-1.75 shrink-0 rounded-[2px]"
-                    style={{ background: thread.mailbox_color }}
-                  />
                   <span className="truncate">{thread.mailbox}</span>
                 </span>
               </nav>
@@ -353,23 +347,7 @@ function Conversation({
                       }}
                     />
                   </Tooltip>
-                ) : archived ? (
-                  <Tooltip label="Move to Inbox">
-                    <IconButton
-                      icon="unarchive"
-                      label="Move to Inbox"
-                      size="sm"
-                      onClick={() => {
-                        actions.move([thread.id], "inbox", "archive");
-                        nav.leave();
-                      }}
-                    />
-                  </Tooltip>
-                ) : (
-                  <Tooltip label="Archive">
-                    <IconButton icon="archive" label="Archive" size="sm" onClick={archive} />
-                  </Tooltip>
-                )}
+                ) : null}
                 {!inTrash && (
                   <SnoozeMenu
                     snoozed={Boolean(thread.snoozed_until)}
@@ -392,6 +370,16 @@ function Conversation({
                     onClick={star}
                   />
                 </Tooltip>
+                <Tooltip label={inTrash ? "Delete forever" : "Delete"}>
+                  <IconButton
+                    icon={inTrash ? "delete_forever" : "delete"}
+                    label={inTrash ? "Delete forever" : "Delete"}
+                    size="sm"
+                    className="hover:text-destructive"
+                    onClick={trash}
+                  />
+                </Tooltip>
+                {/* Archive and the other moves live here; Delete has its own button. */}
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     render={<IconButton icon="more_horiz" label="More actions" size="sm" />}
@@ -410,14 +398,6 @@ function Conversation({
                           {f === "spam" ? "Report spam" : `Move to ${f}`}
                         </DropdownMenuItem>
                       ))}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      icon={inTrash ? "delete_forever" : "delete"}
-                      destructive
-                      onClick={trash}
-                    >
-                      {inTrash ? "Delete forever" : "Delete"}
-                    </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

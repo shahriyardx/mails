@@ -27,7 +27,6 @@ import {
   useCounts,
   useEmptyTrash,
   useLabels,
-  useMailboxes,
   usePreferences,
   useSavePreferences,
   useThreads,
@@ -44,7 +43,6 @@ export function Component() {
   const [search, setSearch] = useSearchParams();
   const composer = useComposer();
   const prefs = usePreferences();
-  const mailboxes = useMailboxes();
   const [navOpen, setNavOpen] = useState(false);
 
   const folder = params.folder;
@@ -169,7 +167,6 @@ export function Component() {
           activeId={threadId}
           hrefFor={hrefFor}
           compact={compact}
-          showMailbox={scope.kind !== "mailbox" && (mailboxes.data?.length ?? 0) > 1}
           openOnMove={!stacked}
         />
       </section>

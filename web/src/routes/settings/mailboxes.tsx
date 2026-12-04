@@ -2,8 +2,6 @@ import { type FormEvent, useId, useState } from "react";
 import {
   Badge,
   Button,
-  ColorInput,
-  ColorPicker,
   ConfirmDialog,
   Dialog,
   DialogClose,
@@ -17,7 +15,6 @@ import {
   IconButton,
   Input,
   List,
-  PALETTE,
   Textarea,
   toast,
 } from "@/components/kit";
@@ -108,11 +105,6 @@ function MailboxRow({ mailbox }: { mailbox: Mailbox }) {
               editing && "rotate-180",
             )}
           />
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-[2px]"
-            style={{ background: mailbox.color }}
-          />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">
               {mailbox.display_name || mailbox.address}
@@ -187,7 +179,6 @@ function AfterDelete({ mailbox }: { mailbox: Mailbox }) {
 
 interface Settings {
   display_name: string;
-  color: string;
   signature: string;
   is_catch_all: boolean;
   is_default: boolean;
@@ -212,21 +203,6 @@ function SettingsFields({
           placeholder="Ada Lovelace"
           maxLength={200}
         />
-      </Field>
-      <Field label="Colour">
-        <div className="flex flex-wrap items-center gap-3">
-          <ColorPicker
-            value={value.color}
-            onChange={(color) => set("color", color)}
-            label="Mailbox colour"
-          />
-          <ColorInput
-            value={value.color}
-            onChange={(color) => set("color", color)}
-            label="Mailbox colour"
-            className="w-36"
-          />
-        </div>
       </Field>
       <Field label="Signature" description="Plain text or HTML.">
         <Textarea
@@ -254,8 +230,6 @@ function SettingsFields({
   );
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
-
 function CreateMailbox({
   open,
   onOpenChange,
@@ -267,7 +241,6 @@ function CreateMailbox({
 }) {
   const blank: Settings = {
     display_name: "",
-    color: PALETTE[1],
     signature: "",
     is_catch_all: false,
     is_default: false,
@@ -285,7 +258,6 @@ function CreateMailbox({
       {
         address: address.trim(),
         display_name: settings.display_name.trim(),
-        color: HEX.test(settings.color) ? settings.color : "",
         signature: settings.signature.trim() || null,
         is_catch_all: settings.is_catch_all,
         is_default: settings.is_default,
@@ -346,7 +318,6 @@ function CreateMailbox({
 function EditMailbox({ mailbox, onDone }: { mailbox: Mailbox; onDone: () => void }) {
   const [settings, setSettings] = useState<Settings>(() => ({
     display_name: mailbox.display_name,
-    color: mailbox.color,
     signature: mailbox.signature ?? "",
     is_catch_all: mailbox.is_catch_all,
     is_default: mailbox.is_default,
@@ -360,7 +331,6 @@ function EditMailbox({ mailbox, onDone }: { mailbox: Mailbox; onDone: () => void
       {
         id: mailbox.id,
         display_name: settings.display_name.trim(),
-        color: HEX.test(settings.color) ? settings.color : mailbox.color,
         signature: settings.signature.trim() || null,
         is_catch_all: settings.is_catch_all,
         is_default: settings.is_default,

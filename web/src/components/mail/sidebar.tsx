@@ -2,7 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { Link } from "react-router";
 import { AccountMenu } from "@/components/app/account-menu";
 import { ThemeToggle } from "@/components/app/theme-toggle";
-import { Button, Count, Icon, IconButton, Logo, Tooltip, Wordmark } from "@/components/kit";
+import { Avatar, Button, Count, Icon, IconButton, Logo, Tooltip, Wordmark } from "@/components/kit";
 import { useCounts, useLabels, useMailboxes } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { FOLDER_META, FOLDERS, mailHref, type Scope, scopeSegment } from "@/lib/mail";
@@ -95,7 +95,7 @@ export function Sidebar({
         </ul>
 
         {/* One mailbox is the same as all of them: nothing to pick. */}
-        {/* Folded, a column of coloured squares says nothing: hide both groups. */}
+        {/* Folded, rows without icons say nothing: hide both groups. */}
         {!folded && mailboxes.data?.length !== 1 && (
           <NavGroup title="Mailboxes">
             <li>
@@ -103,7 +103,13 @@ export function Sidebar({
                 to={mailHref("all", folder)}
                 active={scope.kind === "all"}
                 onClick={onNavigate}
-                lead={<Square className="border border-muted-foreground" />}
+                lead={
+                  <Icon
+                    name="all_inbox"
+                    size={18}
+                    className={scope.kind === "all" ? "text-foreground" : "text-muted-foreground"}
+                  />
+                }
               >
                 All mailboxes
               </NavRow>
@@ -124,7 +130,7 @@ export function Sidebar({
                         to={mailHref(domain, folder)}
                         active={scope.kind === "domain" && scope.domain === domain}
                         onClick={onNavigate}
-                        lead={<Square className="border border-muted-foreground" />}
+                        lead={<DomainIcon domain={domain} />}
                         count={
                           open ? undefined : boxes.reduce((n, b) => n + (unread[b.id] ?? 0), 0)
                         }
@@ -148,18 +154,24 @@ export function Sidebar({
                     </div>
                   )}
                   {open && (
-                    <ul className={cn("space-y-px", grouped && "pl-4 in-data-folded:pl-0")}>
+                    <ul className={cn("space-y-px", grouped && "pl-6.5 in-data-folded:pl-0")}>
                       {boxes.map((box) => (
                         <li key={box.id}>
                           <NavRow
                             to={mailHref(box.id, folder)}
                             active={scope.kind === "mailbox" && scope.id === box.id}
                             onClick={onNavigate}
-                            lead={<Square color={box.color} />}
                             count={unread[box.id] ?? 0}
                             tip={box.address}
                           >
-                            {grouped ? box.address.split("@")[0] : box.address}
+                            {grouped ? (
+                              <span className="font-mono text-[13px]">
+                                <span className="text-muted-foreground">@</span>
+                                {box.address.split("@")[0]}
+                              </span>
+                            ) : (
+                              box.address
+                            )}
                           </NavRow>
                         </li>
                       ))}
@@ -351,11 +363,26 @@ export function NavGroup({ title, children }: { title: string; children: ReactNo
   }
   return (
     <section>
-      <h2 className="px-2.5 pb-1.5 font-sans text-[11px] font-semibold tracking-[0.1em] text-muted-foreground uppercase">
+      <h2 className="px-2.5 pb-1 font-sans text-[13px] font-semibold text-soft-foreground">
         {title}
       </h2>
       <ul className="space-y-px">{children}</ul>
     </section>
+  );
+}
+
+/**
+ * A domain's own picture (BIMI logo or site icon, looked up by the server),
+ * over its first letter while it loads or when it has none.
+ */
+function DomainIcon({ domain }: { domain: string }) {
+  return (
+    <Avatar
+      name={domain}
+      src={`/api/app/avatar?domain=${encodeURIComponent(domain)}`}
+      size="xs"
+      className="rounded-[4px]"
+    />
   );
 }
 

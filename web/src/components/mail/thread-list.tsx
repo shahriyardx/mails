@@ -47,7 +47,6 @@ export function ThreadList({
   activeId,
   hrefFor,
   compact,
-  showMailbox,
   openOnMove = false,
 }: {
   header?: ReactNode;
@@ -56,8 +55,6 @@ export function ThreadList({
   activeId?: string;
   hrefFor: (threadId: string, reply?: "reply") => string;
   compact: boolean;
-  /** All mail: say which mailbox each thread is in. */
-  showMailbox: boolean;
   /** Side-by-side layout: arrow keys open the row they move to. */
   openOnMove?: boolean;
 }) {
@@ -325,7 +322,7 @@ export function ThreadList({
                   {first && unreadIds.length > 0 && (
                     <button
                       type="button"
-                      className="rounded text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      className="-my-1 -mr-1.5 rounded px-1.5 py-1 text-muted-foreground outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                       onClick={() => actions.setRead(unreadIds, true)}
                     >
                       Mark all read
@@ -344,7 +341,6 @@ export function ThreadList({
                 checked={selected.has(thread.id)}
                 selecting={some}
                 compact={compact}
-                showMailbox={showMailbox}
                 swipe={touch}
                 onToggle={() => toggle(thread.id)}
                 onArchive={() => actions.move([thread.id], "archive", from)}
@@ -454,7 +450,6 @@ function Row({
   checked,
   selecting,
   compact,
-  showMailbox,
   swipe,
   onToggle,
   onArchive,
@@ -473,7 +468,6 @@ function Row({
   checked: boolean;
   selecting: boolean;
   compact: boolean;
-  showMailbox: boolean;
   swipe: boolean;
   onToggle: () => void;
   onArchive: () => void;
@@ -607,15 +601,6 @@ function Row({
                   </span>
                 )}
               </span>
-              {showMailbox && (
-                <span
-                  title={thread.mailbox}
-                  className="size-2 shrink-0 self-center rounded-[2px]"
-                  style={{ background: thread.mailbox_color }}
-                >
-                  <span className="sr-only">{thread.mailbox}</span>
-                </span>
-              )}
               {thread.has_attachments && (
                 <Icon name="attach_file" size={15} className="self-center text-muted-foreground" />
               )}

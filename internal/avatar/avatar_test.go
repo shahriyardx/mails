@@ -139,3 +139,26 @@ func TestHandler(t *testing.T) {
 		t.Fatalf("miss: %d %v", w.Code, w.Header())
 	}
 }
+
+// A domain on its own: its logo, without asking Gravatar about anyone.
+func TestDomain(t *testing.T) {
+	web := &fakeWeb{pages: map[string]*http.Response{"https://cdn.brand.com/": img("image/svg+xml", "<svg/>")}}
+	s := &Service{DB: dbtest.New(t), HTTP: web, DNS: fakeDNS{"default._bimi.brand.com": {"v=BIMI1; l=https://cdn.brand.com/l.svg"}}, Now: time.Now}
+	h := Handler(s)
+
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/?domain=Brand.com", nil))
+	if w.Code != 200 || w.Header().Get("Content-Type") != "image/svg+xml" {
+		t.Fatalf("domain: %d %v", w.Code, w.Header())
+	}
+	for _, call := range web.calls {
+		if strings.Contains(call, "gravatar") {
+			t.Errorf("asked Gravatar for a domain: %s", call)
+		}
+	}
+	for _, d := range []string{"gmail.com", "not a domain", "x"} {
+		if img, err := s.Domain(context.Background(), d); img != nil || err != nil {
+			t.Errorf("Domain(%q) = %v, %v", d, img, err)
+		}
+	}
+}

@@ -2,6 +2,7 @@ import { type CSSProperties, useState } from "react";
 import { cn } from "@/lib/cn";
 
 const sizes = {
+  xs: "size-4 text-[9px]",
   sm: "size-6 text-[10px]",
   md: "size-8 text-xs",
   lg: "size-10.5 text-sm",

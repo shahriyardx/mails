@@ -62,7 +62,6 @@ async function render(folder: ViewFolder = "inbox") {
           folder,
           hrefFor: (id: string) => `/t/${id}`,
           compact: false,
-          showMailbox: false,
         }),
       ),
     );

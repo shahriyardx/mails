@@ -164,14 +164,7 @@ export function ThreadView({
           </h1>
 
           {thread.mailbox ? (
-            <div className="mt-1.5 flex items-center gap-1.5 font-mono text-[11.5px] text-muted-foreground">
-              {thread.mailbox_color ? (
-                <span
-                  aria-hidden
-                  className="size-2 rounded-[2px]"
-                  style={{ background: thread.mailbox_color }}
-                />
-              ) : null}
+            <div className="mt-1.5 font-mono text-[11.5px] text-muted-foreground">
               {thread.mailbox}
             </div>
           ) : null}

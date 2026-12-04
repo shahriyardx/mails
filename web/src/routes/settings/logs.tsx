@@ -187,11 +187,6 @@ export default function Logs() {
                     </span>
                   </span>
                   <span className="hidden max-w-48 shrink-0 items-center gap-1.5 font-mono text-xs text-muted-foreground md:flex">
-                    <span
-                      aria-hidden
-                      className="size-1.75 shrink-0 rounded-full"
-                      style={{ background: row.mailbox_color }}
-                    />
                     <span className="truncate">{row.mailbox}</span>
                   </span>
                   {sending && (

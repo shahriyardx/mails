@@ -1,15 +1,15 @@
+import { useEffect, useRef, useState } from "react";
 import { cx } from "@/lib/format";
 import type { ApiMailbox } from "@/lib/types";
 import { Icon } from "./kit";
-import { useEffect, useRef, useState } from "react";
 
 /**
  * Which addresses the list is showing.
  *
  * A menu of our own rather than a `<select>`: the browser draws that one
  * itself, in the operating system's colours, at the operating system's size —
- * a grey slab in the middle of a dark popup. This one can carry each
- * mailbox's colour and show which is chosen, which is the whole point of it.
+ * a grey slab in the middle of a dark popup. This one shows which is
+ * chosen, which is the whole point of it.
  */
 
 interface Props {
@@ -74,7 +74,7 @@ export function MailboxPicker({ mailboxes, watchAll, chosen, onChoose }: Props) 
             : "text-soft-foreground hover:bg-tonal hover:text-foreground",
         )}
       >
-        <Dot color={only?.color} />
+        {only ? null : <Icon name="all_inbox" size={16} className="text-muted-foreground" />}
         <span className="min-w-0 truncate">{label}</span>
         <Icon
           name="expand_more"
@@ -102,7 +102,6 @@ export function MailboxPicker({ mailboxes, watchAll, chosen, onChoose }: Props) 
               key={mailbox.id}
               label={mailbox.address}
               hint={mailbox.display_name ?? undefined}
-              color={mailbox.color}
               selected={!watchAll && chosen.length === 1 && chosen[0] === mailbox.id}
               onClick={() => pick({ watchAll: false, mailboxIds: [mailbox.id] })}
             />
@@ -129,13 +128,11 @@ export function MailboxPicker({ mailboxes, watchAll, chosen, onChoose }: Props) 
 function Row({
   label,
   hint,
-  color,
   selected,
   onClick,
 }: {
   label: string;
   hint?: string;
-  color?: string;
   selected: boolean;
   onClick: () => void;
 }) {
@@ -152,7 +149,6 @@ function Row({
           : "text-soft-foreground hover:bg-tonal hover:text-foreground",
       )}
     >
-      <Dot color={color} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-mono text-[12px] leading-[17px]">{label}</span>
         {hint ? <span className="block truncate text-xs text-muted-foreground">{hint}</span> : null}
@@ -160,10 +156,4 @@ function Row({
       {selected ? <Icon name="check" size={16} className="text-accent" /> : null}
     </button>
   );
-}
-
-/** A mailbox's own colour, or the stack that stands for all of them. */
-function Dot({ color }: { color?: string }) {
-  if (!color) return <Icon name="all_inbox" size={16} className="text-muted-foreground" />;
-  return <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: color }} />;
 }

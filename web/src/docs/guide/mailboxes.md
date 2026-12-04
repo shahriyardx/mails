@@ -9,7 +9,6 @@ There is no limit on how many you have.
 | **Signature** | Appended when you compose from this address |
 | **Catch-all** | Collects every unclaimed address on the domain |
 | **Default** | The address the composer opens with. Only one at a time; the first mailbox you make starts as the default |
-| **Colour** | How the mailbox is marked in lists |
 | **Skip wider rules** | Domain and instance [forwarding](/docs/guide/forwarding) rules do not apply to it |
 
 The address must sit on a domain you have added, or under one. The address
