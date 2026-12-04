@@ -211,3 +211,15 @@
 [data-scrolling] {
   scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent;
 }
+
+/*
+ * Keyboard focus always draws. Tailwind 4's outline-none (and outline-hidden) set
+ * --tw-outline-style to none, and the focus-visible:outline-2 utilities read
+ * that variable, so their rings never showed. Outside any layer, this beats
+ * the utilities layer and puts the style back while an element has keyboard
+ * focus. Elements with only outline-none (inputs that draw their own ring)
+ * keep outline-style: none and are unaffected.
+ */
+:focus-visible {
+  --tw-outline-style: solid;
+}
