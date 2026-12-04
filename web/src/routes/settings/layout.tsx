@@ -87,7 +87,7 @@ function Nav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => vo
         active={false}
         onClick={onNavigate}
         lead={<Icon name="arrow_back" size={18} className="text-muted-foreground" />}
-        className="shrink-0"
+        className="shrink-0 bg-surface"
       >
         Back to mail
       </NavRow>

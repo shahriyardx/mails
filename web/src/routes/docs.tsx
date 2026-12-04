@@ -186,6 +186,7 @@ function DocsNav({ current, onNavigate }: { current: string; onNavigate?: () => 
           active={false}
           onClick={onNavigate}
           lead={<Icon name="arrow_back" size={18} className="text-muted-foreground" />}
+          className="bg-surface"
         >
           Back to mail
         </NavRow>
