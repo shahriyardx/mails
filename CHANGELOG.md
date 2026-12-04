@@ -6,6 +6,29 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-04
+
+Upgrading: deploy `mails:0.3.10`, then install the new extension zip.
+Nothing to configure.
+
+### Changed
+
+- The sidebar shows each domain with its own site icon and addresses as
+  `@billing`, `@contact`; All mailboxes has an icon. New
+  `GET /api/app/avatar?domain=` serves domain icons.
+- Mailbox colour squares are gone everywhere (list, sidebar, conversation,
+  send log, settings, extension), with the colour picker that set them. The
+  colour field stays in the API.
+- The conversation toolbar has Delete (Delete forever in Trash) and no
+  Archive icon; Archive is in the More menu.
+- The Labels heading is sentence case; "Back to mail" keeps its background;
+  Mark all read is easier to hit.
+
+### Fixed
+
+- Keyboard focus rings showed on almost nothing: Tailwind 4's `outline-none`
+  cancelled them. They draw again on every control.
+
 ## [0.3.9] - 2026-11-30
 
 Upgrading: deploy `mails:0.3.9`, then install the new browser extension zip
@@ -349,7 +372,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.9...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/shahriyardx/mails/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/shahriyardx/mails/compare/v0.3.8...v0.3.9
 [0.3.8]: https://github.com/shahriyardx/mails/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/shahriyardx/mails/compare/v0.3.6...v0.3.7
