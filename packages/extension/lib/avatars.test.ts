@@ -30,8 +30,10 @@ describe("sender pictures", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("fetches with the key, once per address, and shows the picture", async () => {
+    // A string body, not jsdom's Blob: Node 22's Response cannot read that
+    // Blob (it has no stream()), so the picture never arrives there.
     const fetch = vi.fn(
-      async () => new Response(new Blob(["png"]), { headers: { "Content-Type": "image/png" } }),
+      async () => new Response("png", { headers: { "Content-Type": "image/png" } }),
     );
     vi.stubGlobal("fetch", fetch);
     URL.createObjectURL = vi.fn(() => "blob:ada");
