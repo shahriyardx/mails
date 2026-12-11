@@ -73,6 +73,7 @@ as well as the id.
   "dkim": null,
   "dmarc": null,
   "spam_score": null,
+  "spam_reasons": null,
   "mailed_by": null,
   "signed_by": null,
   "tls": null,
@@ -82,6 +83,7 @@ as well as the id.
   "opened_at": null,
   "open_count": 0,
   "api_key_id": null,
+  "unsubscribe": null,
   "sent_at": "2026-09-20T14:03:09Z",
   "received_at": "2026-09-20T14:03:11Z",
   "created_at": "2026-09-20T14:03:12Z",
@@ -106,6 +108,39 @@ because nothing in a message proves Cloudflare wrote that header. See
 `spam_score` is Rspamd's score, rounded, when
 [spam filtering](/docs/guide/spam) is on. Otherwise it is `null`: a score the
 sender wrote into the message is never trusted.
+
+`spam_reasons` lists the Rspamd rules that added most to the score, at most
+five, strongest first. It is `null` when no rule added to it, or when
+Rspamd did not check the message.
+
+```json
+"spam_reasons": [
+  { "name": "BAYES_SPAM", "score": 5.1, "description": "Message probably spam, probability: 97%" },
+  { "name": "RBL_SPAMHAUS_SBL", "score": 4 }
+]
+```
+
+### Unsubscribe
+
+`unsubscribe` is how to leave the mailing list a received message came
+from, read from its `List-Unsubscribe` header. It is `null` when the
+message has none, and always on sent mail.
+
+```json
+"unsubscribe": {
+  "one_click": true,
+  "url": "https://news.example.com/u/7f3a",
+  "mailto": "mailto:leave@news.example.com?subject=unsubscribe",
+  "unsubscribed_at": null
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `one_click` | The list takes a one-click request (RFC 8058) at `url`. Always https |
+| `url` | The list's web page or one-click address, or `null` |
+| `mailto` | An address to write to instead, or `null` |
+| `unsubscribed_at` | When you unsubscribed from this sender in the dashboard, or `null` |
 
 ## Change one
 

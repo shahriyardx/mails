@@ -128,6 +128,18 @@ cron line works:
 0 4 * * * docker compose --profile app run --rm --no-deps mails spam-train --older-than=72h
 ```
 
+## Why a message is in Spam
+
+Open a message in **Spam**. A box above it shows Rspamd's score and the
+rules that pushed it up most, for example *Message probably spam* (the
+Bayes filter) or a blocklist hit, each with its points. Rules that lowered
+the score are left out.
+
+There is no box when Rspamd did not file it there: mail that failed DMARC
+(see the sender check line under it), a filter of yours, or a message you
+moved yourself. The score also shows in the message details (the arrow
+next to the sender's address).
+
 ## When Rspamd is down
 
 Mail still arrives. It goes to the Inbox unscored, and the server log says
@@ -137,7 +149,8 @@ Mail still arrives. It goes to the Inbox unscored, and the server log says
 
 - **Where it decides.** Rspamd's own actions decide: `add header`,
   `rewrite subject` and `reject` mean Spam; `greylist` and `no action` mean
-  Inbox. The rounded score is kept on each message (`spam_score`).
+  Inbox. The rounded score is kept on each message (`spam_score`), with the
+  five rules that added most (`spam_reasons`).
 - **Blocklists and DNS.** Blocklists such as Spamhaus refuse lookups relayed
   by big public DNS resolvers. The image runs its own small resolver
   (Unbound, about 5 MB) and asks the root servers directly, so they answer.

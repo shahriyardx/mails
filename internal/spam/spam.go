@@ -17,6 +17,7 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -49,8 +50,48 @@ func New(checkURL, learnURL, password string, store storage.Store) *Client {
 
 // Verdict is Rspamd's answer for one message.
 type Verdict struct {
-	Score  float64 `json:"score"`
-	Action string  `json:"action"`
+	Score   float64           `json:"score"`
+	Action  string            `json:"action"`
+	Symbols map[string]symbol `json:"symbols"`
+}
+
+// symbol is one rule Rspamd matched, as /checkv2 reports it.
+type symbol struct {
+	Score       float64 `json:"score"`
+	Description string  `json:"description"`
+}
+
+// Reason is one rule that pushed a message toward spam, kept with the
+// message (message.spam_reasons) so the owner can see why it was filed there.
+type Reason struct {
+	Name        string  `json:"name"`
+	Score       float64 `json:"score"`
+	Description string  `json:"description,omitempty"`
+}
+
+// maxReasons is how many rules a message keeps: the strongest few explain
+// it; the long tail of tiny scores does not.
+const maxReasons = 5
+
+// Reasons are the rules that added to the score, strongest first. Rules
+// that lowered it (a valid DKIM signature, say) are left out.
+func (v Verdict) Reasons() []Reason {
+	var out []Reason
+	for name, s := range v.Symbols {
+		if s.Score > 0 {
+			out = append(out, Reason{Name: name, Score: math.Round(s.Score*10) / 10, Description: s.Description})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Score != out[j].Score {
+			return out[i].Score > out[j].Score
+		}
+		return out[i].Name < out[j].Name
+	})
+	if len(out) > maxReasons {
+		out = out[:maxReasons]
+	}
+	return out
 }
 
 // Spam reports whether Rspamd's action means the message belongs in Spam.

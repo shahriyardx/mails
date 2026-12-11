@@ -164,6 +164,34 @@ export function escapeHtml(text: string) {
 }
 
 /**
+ * The parts of a mailto: link (RFC 6068) that a message needs: addresses,
+ * subject and body. "+" stays a plus: mailto encodes spaces as %20.
+ */
+export function parseMailto(uri: string): { to: string[]; subject: string; body: string } {
+  const decode = (part: string) => {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part;
+    }
+  };
+  const rest = uri.replace(/^mailto:/i, "");
+  const cut = rest.indexOf("?");
+  const path = cut < 0 ? rest : rest.slice(0, cut);
+  const out = { to: path.split(",").map(decode), subject: "", body: "" };
+  for (const pair of cut < 0 ? [] : rest.slice(cut + 1).split("&")) {
+    const eq = pair.indexOf("=");
+    const key = decode(eq < 0 ? pair : pair.slice(0, eq)).toLowerCase();
+    const value = eq < 0 ? "" : decode(pair.slice(eq + 1));
+    if (key === "to") out.to.push(...value.split(","));
+    else if (key === "subject") out.subject = value;
+    else if (key === "body") out.body = value;
+  }
+  out.to = out.to.map((a) => a.trim()).filter(Boolean);
+  return out;
+}
+
+/**
  * The quoted original under a reply or forward, marked the way Gmail marks
  * its own (gmail_quote), which is what other clients look for to fold it.
  */

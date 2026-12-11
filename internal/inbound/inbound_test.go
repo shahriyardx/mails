@@ -490,3 +490,40 @@ func TestRspamdVerdictPicksFolder(t *testing.T) {
 		})
 	}
 }
+
+func TestSpamReasonsAreKept(t *testing.T) {
+	s, pool, _ := setup(t)
+	ctx := context.Background()
+	// Built from JSON the way Rspamd sends it: its rules are unexported.
+	var v spampkg.Verdict
+	if err := json.Unmarshal([]byte(`{"score":9,"action":"add header","symbols":{
+		"BAYES_SPAM":{"score":5.1,"description":"Message probably spam"},"R_DKIM_ALLOW":{"score":-0.2}}}`), &v); err != nil {
+		t.Fatal(err)
+	}
+	s.Spam = &fakeSpam{verdict: v}
+	p := msg("hi@a.test", "<1@x>", "win")
+	p.RawKey = ptr("raw/1")
+	res, err := s.Ingest(ctx, p, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reasons []spampkg.Reason
+	if err := pool.QueryRow(ctx, `SELECT spam_reasons FROM message WHERE id = $1`, res.Stored[0]).Scan(&reasons); err != nil {
+		t.Fatal(err)
+	}
+	if len(reasons) != 1 || reasons[0] != (spampkg.Reason{Name: "BAYES_SPAM", Score: 5.1, Description: "Message probably spam"}) {
+		t.Fatalf("reasons = %+v", reasons)
+	}
+
+	// Nothing pushed toward spam: SQL NULL, not an empty list.
+	s.Spam = &fakeSpam{verdict: spampkg.Verdict{Score: 0.5, Action: "no action"}}
+	p = msg("hi@a.test", "<2@x>", "lunch")
+	p.RawKey = ptr("raw/2")
+	if res, err = s.Ingest(ctx, p, nil); err != nil {
+		t.Fatal(err)
+	}
+	var isNull bool
+	if err := pool.QueryRow(ctx, `SELECT spam_reasons IS NULL FROM message WHERE id = $1`, res.Stored[0]).Scan(&isNull); err != nil || !isNull {
+		t.Fatalf("clean message reasons not NULL: %v %v", isNull, err)
+	}
+}

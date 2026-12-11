@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -44,7 +45,13 @@ func (f *fakeRspamd) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case "/checkv2":
 		f.rcpts = r.Header.Values("Rcpt")
 		if strings.Contains(string(body), "bitcoin") {
-			_, _ = io.WriteString(w, `{"action":"add header","score":10.5,"required_score":15}`)
+			_, _ = io.WriteString(w, `{"action":"add header","score":10.5,"required_score":15,"symbols":{
+				"BAYES_SPAM":{"name":"BAYES_SPAM","score":5.1,"description":"Message probably spam, probability: 97%"},
+				"R_DKIM_ALLOW":{"name":"R_DKIM_ALLOW","score":-0.2,"description":"DKIM verification succeed"},
+				"MISSING_DATE":{"name":"MISSING_DATE","score":1},
+				"FREEMAIL_FROM":{"name":"FREEMAIL_FROM","score":0,"description":"From is a freemail address"},
+				"RBL_A":{"name":"RBL_A","score":0.5},"RBL_B":{"name":"RBL_B","score":0.4},
+				"RBL_C":{"name":"RBL_C","score":0.3},"RBL_D":{"name":"RBL_D","score":0.25}}}`)
 		} else {
 			_, _ = io.WriteString(w, `{"action":"no action","score":-0.4,"required_score":15}`)
 		}
@@ -91,6 +98,16 @@ func TestCheckStored(t *testing.T) {
 	v, err := c.CheckStored(ctx, "raw/spam", []string{"a@x.test", "b@x.test"})
 	if err != nil || !v.Spam() || v.Score != 10.5 {
 		t.Fatalf("spam: %+v %v", v, err)
+	}
+	// Only rules that added to the score, strongest first, at most five.
+	got := v.Reasons()
+	want := []spam.Reason{
+		{Name: "BAYES_SPAM", Score: 5.1, Description: "Message probably spam, probability: 97%"},
+		{Name: "MISSING_DATE", Score: 1},
+		{Name: "RBL_A", Score: 0.5}, {Name: "RBL_B", Score: 0.4}, {Name: "RBL_C", Score: 0.3},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Reasons = %+v", got)
 	}
 	if strings.Join(f.rcpts, ",") != "a@x.test,b@x.test" {
 		t.Errorf("Rcpt headers = %v", f.rcpts)

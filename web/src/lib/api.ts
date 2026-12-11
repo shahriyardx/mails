@@ -1174,6 +1174,19 @@ export function useMessage(id: string | undefined) {
   });
 }
 
+/**
+ * Leave a mailing list with one click (RFC 8058). The server marks every
+ * message from that sender, so the open thread is fetched again.
+ */
+export function useUnsubscribe() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (message: Message) =>
+      api<Message>(`/api/app/messages/${message.id}/unsubscribe`, { method: "POST" }),
+    onSettled: (_data, _error, message) => invalidate(client, keys.thread(message.thread_id)),
+  });
+}
+
 export function useMetrics(range: number, domainId?: string) {
   return useQuery({
     queryKey: ["metrics", range, domainId ?? ""],

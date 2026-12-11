@@ -17,18 +17,21 @@ import {
   PopoverTrigger,
   Skeleton,
   Tooltip,
+  toast,
 } from "@/components/kit";
-import { errorMessage, useDeleteDraft, useImageTrust, useThread } from "@/lib/api";
+import { errorMessage, useDeleteDraft, useImageTrust, useThread, useUnsubscribe } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import {
   attachmentUrl,
   displayName,
+  escapeHtml,
   FOLDER_META,
   formatAddress,
   formatBytes,
   formatDateTime,
   formatWhen,
   forwardSubject,
+  parseMailto,
   quoteMessage,
   replySubject,
 } from "@/lib/mail";
@@ -543,6 +546,7 @@ function MessageItem({
 
   const body = open && (
     <div className="mt-4">
+      {!outbound && <SpamReasons message={message} />}
       {!outbound && <AuthLine message={message} />}
       {outbound && message.error && (
         <p className="mb-3 rounded-lg bg-destructive-soft px-3 py-2 text-[13px] text-destructive">
@@ -673,6 +677,7 @@ function MessageItem({
               {message.from.address} · {when}
             </span>
             <Details message={message} />
+            <UnsubscribeAction message={message} />
           </div>
         </div>
         {menu}
@@ -732,6 +737,113 @@ function AuthLine({ message }: { message: Message }) {
   );
 }
 
+/**
+ * Leave the mailing list a message came from. One-click lists are left by
+ * the server after a confirm; others open the sender's page in a tab, or a
+ * message to the list's unsubscribe address.
+ */
+function UnsubscribeAction({ message }: { message: Message }) {
+  const [confirming, setConfirming] = useState(false);
+  const unsubscribe = useUnsubscribe();
+  const composer = useComposer();
+  const offer = message.unsubscribe;
+  if (!offer) return null;
+  if (offer.unsubscribed_at) {
+    return (
+      <span className="ml-1 shrink-0 font-sans text-xs text-muted-foreground">Unsubscribed</span>
+    );
+  }
+  const who = displayName(message.from);
+
+  function start() {
+    if (!offer) return;
+    if (offer.one_click) {
+      setConfirming(true);
+    } else if (offer.url) {
+      window.open(offer.url, "_blank", "noopener,noreferrer");
+    } else if (offer.mailto) {
+      const mailto = parseMailto(offer.mailto);
+      composer.open({
+        title: "Unsubscribe",
+        mailboxId: message.mailbox_id,
+        to: mailto.to.map((address) => ({ name: null, address })),
+        subject: mailto.subject || "Unsubscribe",
+        html: mailto.body ? `<p>${escapeHtml(mailto.body)}</p>` : undefined,
+        dirty: true,
+      });
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={start}
+        title={
+          offer.one_click
+            ? undefined
+            : offer.url
+              ? "Opens the sender's unsubscribe page"
+              : "Writes to the sender's unsubscribe address"
+        }
+        className="ml-1 shrink-0 rounded font-sans text-xs font-medium text-soft-foreground underline-offset-2 hover:text-foreground hover:underline"
+      >
+        Unsubscribe
+      </button>
+      {offer.one_click && (
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title={`Unsubscribe from ${who}?`}
+          description="Mails asks the sender to stop this mailing list. Mail you already have stays."
+          confirmLabel="Unsubscribe"
+          destructive={false}
+          onConfirm={async () => {
+            await unsubscribe.mutateAsync(message);
+            toast.success(`Unsubscribed from ${who}`);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Why the spam filter put a message in Spam: its score and strongest rules. */
+function SpamReasons({ message }: { message: Message }) {
+  const reasons = message.spam_reasons;
+  if (message.folder !== "spam" || !reasons?.length) return null;
+  return (
+    <div className="mb-3 rounded-[10px] border border-border bg-surface px-3.5 py-3 text-[13px]">
+      <p className="flex items-center gap-1.5 font-medium">
+        <Icon name="report" size={16} className="text-destructive" />
+        Why this is in Spam
+        {message.spam_score !== null && (
+          <span className="ml-auto font-mono text-xs font-normal text-muted-foreground">
+            score {message.spam_score}
+          </span>
+        )}
+      </p>
+      <ul className="mt-2 space-y-1">
+        {reasons.map((reason) => (
+          <li key={reason.name} title={reason.name} className="flex items-baseline gap-3">
+            <span
+              className={cn(
+                "min-w-0 flex-1 text-soft-foreground",
+                !reason.description && "font-mono text-xs",
+              )}
+            >
+              {reason.description || reason.name}
+            </span>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              +{reason.score}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** The full header, as mail clients have always offered it. */
 function Details({ message }: { message: Message }) {
   const list = (a: Message["to"]) => (a ?? []).map(formatAddress).join(", ");
@@ -752,6 +864,9 @@ function Details({ message }: { message: Message }) {
             ReactNode,
           ],
         ]
+      : []),
+    ...(message.spam_score !== null
+      ? [["spam score", String(message.spam_score)] as [string, ReactNode]]
       : []),
     ...(message.message_id ? [["message id", message.message_id] as [string, ReactNode]] : []),
     ...(message.size_bytes

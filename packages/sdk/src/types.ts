@@ -103,6 +103,20 @@ export interface AttachmentWithLink extends Attachment {
 }
 
 /** Something SES reported about one message: a delivery, a bounce, an open. */
+export interface SpamReason {
+  name: string;
+  score: number;
+  description?: string;
+}
+
+export interface Unsubscribe {
+  /** The list takes a one-click request (RFC 8058) at `url`. */
+  one_click: boolean;
+  url: string | null;
+  mailto: string | null;
+  unsubscribed_at: string | null;
+}
+
 export interface MessageEvent {
   object: "event";
   id: string;
@@ -142,6 +156,10 @@ export interface Message {
   dkim: string | null;
   dmarc: string | null;
   spam_score: number | null;
+  /** The Rspamd rules that added most to the score, strongest first (at most five). */
+  spam_reasons: SpamReason[] | null;
+  /** How to leave the mailing list a received message came from; null when none. */
+  unsubscribe: Unsubscribe | null;
   /**
    * Who handed the message over, as against who it claims to be from: the
    * envelope sender's domain, the domain that signed it with DKIM, and how the

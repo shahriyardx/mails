@@ -117,7 +117,8 @@ func run() error {
 	}
 	hooks := &webhook.Service{DB: pool, HTTP: safehttp.Client(10*time.Second, !cfg.Secure()), Now: time.Now, AllowLocal: !cfg.Secure()}
 	hub := realtime.NewHub()
-	mailSvc := &mail.Service{DB: pool, Store: store, Hub: hub, OnWake: pusher.OnWake}
+	mailSvc := &mail.Service{DB: pool, Store: store, Hub: hub, OnWake: pusher.OnWake,
+		HTTP: safehttp.Client(15*time.Second, !cfg.Secure())}
 	var spamCheck inbound.SpamChecker
 	if filter := spamFilter(cfg, store); filter != nil {
 		spamCheck = filter
@@ -151,7 +152,7 @@ func run() error {
 		Mailboxes: mailboxes,
 		Inbound: &inbound.Service{DB: pool, Hub: hub, Now: time.Now,
 			OnReceived: []func(context.Context, inbound.Received){pusher.OnReceived}, Events: hooks,
-			Spam: spamCheck},
+			Spam: spamCheck, Store: store},
 		Mail:      mailSvc,
 		Send:      sender,
 		Delivery:  &delivery.Service{DB: pool, SES: sesClient, Hub: hub, Events: hooks, Now: time.Now},

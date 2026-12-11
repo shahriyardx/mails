@@ -7,10 +7,13 @@
 package inbound
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
+	"net/textproto"
 	"strings"
 	"time"
 
@@ -26,6 +29,7 @@ import (
 	"github.com/shahriyardx/mails/internal/mailbox"
 	"github.com/shahriyardx/mails/internal/realtime"
 	"github.com/shahriyardx/mails/internal/spam"
+	"github.com/shahriyardx/mails/internal/storage"
 )
 
 // Payload is the "email" object the worker posts.
@@ -56,8 +60,13 @@ type Payload struct {
 	TLS       *string `json:"tls"`
 
 	// spam is Rspamd's verdict when it scored the message (see classify);
-	// nil falls back to SpamScore >= 5.
-	spam *bool
+	// nil falls back to SpamScore >= 5. spamReasons are the rules behind it.
+	spam        *bool
+	spamReasons []spam.Reason
+	// listUnsubscribe and listUnsubscribePost are the List-Unsubscribe
+	// headers, read from the raw message (see readListHeaders).
+	listUnsubscribe     *string
+	listUnsubscribePost bool
 }
 
 // Attachment is a file the worker already put in R2.
@@ -101,6 +110,9 @@ type Service struct {
 	// Spam scores each message from its stored raw copy before it is
 	// filed. Nil: no scoring (only a failed DMARC goes to Spam).
 	Spam SpamChecker
+	// Store holds the raw message the worker put in R2; its headers give
+	// the List-Unsubscribe links. Nil: no unsubscribe links.
+	Store storage.Store
 }
 
 // SpamChecker scores a raw message the worker stored (spam.Client).
@@ -123,6 +135,7 @@ func (s *Service) Ingest(ctx context.Context, p *Payload, files []Attachment) (R
 	}
 	p.From.Address = strings.ToLower(strings.TrimSpace(p.From.Address))
 	s.classify(ctx, p, recipients)
+	s.readListHeaders(ctx, p)
 
 	var res Result
 	var delivered []string
@@ -198,7 +211,37 @@ func (s *Service) classify(ctx context.Context, p *Payload, rcpts []string) {
 		return
 	}
 	score, isSpam := v.RoundedScore(), v.Spam()
-	p.SpamScore, p.spam = &score, &isSpam
+	p.SpamScore, p.spam, p.spamReasons = &score, &isSpam, v.Reasons()
+}
+
+// maxHeaderBytes caps how much of the raw message is read for its headers.
+const maxHeaderBytes = 256 << 10
+
+// readListHeaders reads List-Unsubscribe and List-Unsubscribe-Post from the
+// stored raw message. The worker does not send them, and reading here keeps
+// old workers working. Only the header block is read. A failure only means
+// no Unsubscribe button, so it is logged and the mail still arrives.
+func (s *Service) readListHeaders(ctx context.Context, p *Payload) {
+	if s.Store == nil || p.RawKey == nil || *p.RawKey == "" {
+		return
+	}
+	obj, err := s.Store.Get(ctx, *p.RawKey)
+	if err != nil {
+		slog.Warn("read raw headers", "err", err)
+		return
+	}
+	defer obj.Body.Close()
+	// A header block cut short still returns what was read before the error.
+	h, _ := textproto.NewReader(bufio.NewReader(io.LimitReader(obj.Body, maxHeaderBytes))).ReadMIMEHeader()
+	v := strings.TrimSpace(strings.ReplaceAll(h.Get("List-Unsubscribe"), "\x00", ""))
+	if len(v) > 4096 {
+		return // no list needs that much; it is noise or an attack
+	}
+	if web, mailto := mail.ParseListUnsubscribe(v); web == "" && mailto == "" {
+		return
+	}
+	p.listUnsubscribe = &v
+	p.listUnsubscribePost = mail.IsOneClickPost(h.Get("List-Unsubscribe-Post"))
 }
 
 // emitReceived fires mail.received with the documented payload.
@@ -375,13 +418,16 @@ func (s *Service) store(ctx context.Context, box *mailboxRow, deliveredTo string
 		}
 		tag, err := tx.Exec(ctx, `INSERT INTO message (id, thread_id, mailbox_id, rfc_message_id, in_reply_to, "references",
 				from_name, from_address, to_addrs, cc_addrs, reply_to, subject, snippet, text_body, html_body, folder,
-				is_read, is_starred, spf, dkim, dmarc, spam_score, mailed_by, signed_by, tls, size_bytes, raw_key, sent_at, received_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $28)
+				is_read, is_starred, spf, dkim, dmarc, spam_score, mailed_by, signed_by, tls, size_bytes, raw_key, sent_at, received_at,
+				spam_reasons, list_unsubscribe, list_unsubscribe_post)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $28,
+				$29, $30, $31)
 			ON CONFLICT (mailbox_id, rfc_message_id, is_outbound) DO NOTHING`,
 			r.MessageID, r.ThreadID, box.ID, p.MessageID, p.InReplyTo, nonNil(p.References),
 			fromName, p.From.Address, nonNilAddrs(p.ToAddresses), nonNilAddrs(p.CcAddresses), p.ReplyTo, subject,
 			addr.Snippet(text, html), p.Text, p.HTML, act.folder, act.markRead, act.star,
-			p.Auth.SPF, p.Auth.DKIM, p.Auth.DMARC, p.SpamScore, p.MailedBy, p.SignedBy, p.TLS, p.SizeBytes, p.RawKey, receivedAt)
+			p.Auth.SPF, p.Auth.DKIM, p.Auth.DMARC, p.SpamScore, p.MailedBy, p.SignedBy, p.TLS, p.SizeBytes, p.RawKey, receivedAt,
+			reasonsJSON(p.spamReasons), p.listUnsubscribe, p.listUnsubscribePost)
 		if err != nil {
 			return fmt.Errorf("insert message: %w", err)
 		}
@@ -564,6 +610,14 @@ func applyFilters(ctx context.Context, tx pgx.Tx, p *Payload, folder string) (ac
 		}
 	}
 	return act, nil
+}
+
+// reasonsJSON stores no reasons as SQL NULL, not a JSON null or [].
+func reasonsJSON(r []spam.Reason) any {
+	if len(r) == 0 {
+		return nil
+	}
+	return r
 }
 
 func deref(s *string) string {

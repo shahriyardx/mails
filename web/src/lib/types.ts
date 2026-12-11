@@ -77,6 +77,10 @@ export interface Message {
   dkim: string | null;
   dmarc: string | null;
   spam_score: number | null;
+  /** The Rspamd rules that raised the score, strongest first. */
+  spam_reasons: SpamReason[] | null;
+  /** How to leave the mailing list this came from; null when it gave no way. */
+  unsubscribe: Unsubscribe | null;
   mailed_by: string | null;
   signed_by: string | null;
   tls: string | null;
@@ -91,6 +95,20 @@ export interface Message {
   text?: string | null;
   html?: string | null;
   attachments?: Attachment[];
+}
+
+export interface SpamReason {
+  name: string;
+  score: number;
+  description?: string;
+}
+
+export interface Unsubscribe {
+  /** Mails can unsubscribe in one request; otherwise open url or write to mailto. */
+  one_click: boolean;
+  url: string | null;
+  mailto: string | null;
+  unsubscribed_at: string | null;
 }
 
 export interface Thread {

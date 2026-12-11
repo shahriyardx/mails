@@ -2,6 +2,7 @@ package mail
 
 import (
 	"context"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/shahriyardx/mails/internal/addr"
 	"github.com/shahriyardx/mails/internal/realtime"
+	"github.com/shahriyardx/mails/internal/spam"
 	"github.com/shahriyardx/mails/internal/storage"
 )
 
@@ -26,6 +28,9 @@ type Service struct {
 	// (moving out of Spam), with the raw keys of the received messages it
 	// covers, so the spam filter can learn. It must not block.
 	OnVerdict func(ctx context.Context, rawKeys []string, spam bool)
+	// HTTP makes one-click unsubscribe requests to senders. It must refuse
+	// private addresses (safehttp.Client): the URL comes from the sender.
+	HTTP *http.Client
 }
 
 // Folders a thread or message can be moved to by a person or a key.
@@ -125,6 +130,7 @@ type Message struct {
 	DKIM           *string        `json:"dkim" db:"dkim"`
 	DMARC          *string        `json:"dmarc" db:"dmarc"`
 	SpamScore      *int           `json:"spam_score" db:"spam_score"`
+	SpamReasons    []spam.Reason  `json:"spam_reasons" db:"spam_reasons"`
 	MailedBy       *string        `json:"mailed_by" db:"mailed_by"`
 	SignedBy       *string        `json:"signed_by" db:"signed_by"`
 	TLS            *string        `json:"tls" db:"tls"`
@@ -135,6 +141,10 @@ type Message struct {
 	OpenCount      int            `json:"open_count" db:"open_count"`
 	APIKeyID       *string        `json:"api_key_id" db:"api_key_id"`
 	RawKey         *string        `json:"-" db:"raw_key"`
+	ListUnsub      *string        `json:"-" db:"list_unsubscribe"`
+	ListUnsubPost  bool           `json:"-" db:"list_unsubscribe_post"`
+	UnsubscribedAt *time.Time     `json:"-" db:"unsubscribed_at"`
+	Unsubscribe    *Unsubscribe   `json:"unsubscribe" db:"-"`
 	SentAt         *time.Time     `json:"sent_at" db:"sent_at"`
 	ReceivedAt     time.Time      `json:"received_at" db:"received_at"`
 	CreatedAt      time.Time      `json:"created_at" db:"created_at"`
@@ -154,9 +164,10 @@ func messageColumns(withBody bool) string {
 	m.from_name, m.from_address, m.to_addrs, m.cc_addrs, m.bcc_addrs, m.reply_to, m.subject, m.snippet,
 	m.folder::text AS folder, m.is_outbound, m.is_read, m.is_starred, m.is_draft,
 	EXISTS (SELECT 1 FROM attachment a WHERE a.message_id = m.id AND NOT a.is_inline) AS has_attachments,
-	m.size_bytes, m.spf, m.dkim, m.dmarc, m.spam_score, m.mailed_by, m.signed_by, m.tls, m.ses_message_id,
+	m.size_bytes, m.spf, m.dkim, m.dmarc, m.spam_score, m.spam_reasons, m.mailed_by, m.signed_by, m.tls, m.ses_message_id,
 	m.delivery_status::text AS delivery_status, m.delivery_error, m.opened_at, m.open_count, m.api_key_id,
-	m.raw_key, m.sent_at, m.received_at, m.created_at, ` + body
+	m.raw_key, m.list_unsubscribe, m.list_unsubscribe_post, m.unsubscribed_at,
+	m.sent_at, m.received_at, m.created_at, ` + body
 }
 
 func (m *Message) finish() {
@@ -169,6 +180,7 @@ func (m *Message) finish() {
 	if m.IsOutbound {
 		m.Direction = "outbound"
 	}
+	m.Unsubscribe = unsubscribeOf(m)
 }
 
 // where builds a WHERE clause with numbered placeholders. Conditions use

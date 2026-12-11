@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayGroup, formatStamp, swipeOutcome, withListParam } from "./mail";
+import { dayGroup, formatStamp, parseMailto, swipeOutcome, withListParam } from "./mail";
 
 // Thursday 20 Nov 2026, 15:00 local time.
 const now = new Date(2026, 10, 20, 15, 0);
@@ -66,5 +66,24 @@ describe("swipeOutcome", () => {
     ["right in trash asks first", 120, 0, "trash", { action: "delete", slideOut: false }],
   ] as const)("%s", (_, offset, velocity, folder, want) => {
     expect(swipeOutcome(offset, velocity, folder)).toEqual(want);
+  });
+});
+
+describe("parseMailto", () => {
+  it.each([
+    ["mailto:leave@x.test", { to: ["leave@x.test"], subject: "", body: "" }],
+    [
+      "mailto:leave@x.test?subject=Unsubscribe%20me&body=list%3D42",
+      { to: ["leave@x.test"], subject: "Unsubscribe me", body: "list=42" },
+    ],
+    // A plus is a plus in mailto, not a space.
+    ["MAILTO:a@x.test?Subject=a+b", { to: ["a@x.test"], subject: "a+b", body: "" }],
+    [
+      "mailto:a@x.test,%20b@x.test?to=c@x.test&cc=ignored@x.test",
+      { to: ["a@x.test", "b@x.test", "c@x.test"], subject: "", body: "" },
+    ],
+    ["mailto:?subject=%E0%A4%A", { to: [], subject: "%E0%A4%A", body: "" }],
+  ])("%s", (uri, want) => {
+    expect(parseMailto(uri)).toEqual(want);
   });
 });

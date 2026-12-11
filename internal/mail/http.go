@@ -238,6 +238,14 @@ func Routes(s *Service) http.Handler {
 		httpx.JSON(w, 200, m)
 		return nil
 	})
+	h("POST", "/messages/{id}/unsubscribe", func(w http.ResponseWriter, r *http.Request) error {
+		m, err := s.Unsubscribe(r.Context(), nil, chi.URLParam(r, "id"))
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, 200, m)
+		return nil
+	})
 	h("GET", "/messages/{id}/raw", func(w http.ResponseWriter, r *http.Request) error {
 		obj, err := s.Raw(r.Context(), nil, chi.URLParam(r, "id"))
 		if err != nil {

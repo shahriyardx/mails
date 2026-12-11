@@ -6,6 +6,23 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Unsubscribe** next to the sender of a mailing-list message. Lists with
+  one-click unsubscribe (RFC 8058) are left after a confirm; others open
+  their page or a message to their address. Read from the
+  `List-Unsubscribe` header when mail arrives, so older mail has no button.
+  New `POST /api/app/messages/{id}/unsubscribe`; messages carry
+  `unsubscribe` in both APIs.
+- **Why this is in Spam**: a message Rspamd filed in Spam shows its score
+  and the rules that added most. Messages carry `spam_reasons`; the score
+  is also in the message details.
+
+### Changed
+
+- Dependency updates: Go modules, dashboard, extension and worker packages,
+  and the CI pnpm action.
+
 ## [0.3.11] - 2026-12-04
 
 Upgrading: deploy `mails:0.3.11`. Nothing to configure.

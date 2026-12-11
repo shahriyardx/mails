@@ -49,3 +49,21 @@ Until then it is out of the Inbox and its count, and listed under
 **Snoozed**. When the time comes it is back in the Inbox, unread, with a
 notification if they are on. A reply arriving earlier brings it back at
 once. **Unsnooze** in the same menu brings it back now.
+
+## Unsubscribe
+
+Newsletters and other mailing lists say how to leave them in a hidden
+header (`List-Unsubscribe`). When a message has one, **Unsubscribe** shows
+next to the sender's address. What it does depends on what the list offers:
+
+| The list offers | Unsubscribe |
+| --- | --- |
+| One-click (most big senders) | Asks you to confirm, then Mails tells the list to stop. Done |
+| A web page | Opens the list's page in a new tab |
+| Only an address | Opens a new message to that address. You send it |
+
+After a one-click unsubscribe, every message from that sender in the
+mailbox shows **Unsubscribed**. Mail you already have stays where it is.
+
+Mails reads the header when a message arrives, so mail that arrived before
+this feature has no Unsubscribe button.
