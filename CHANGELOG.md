@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.12] - 2026-12-12
+
+Upgrading: deploy `mails:0.3.12`. Nothing to configure; the database
+update runs at start.
+
 ### Added
 
 - **Unsubscribe** next to the sender of a mailing-list message. Lists with
@@ -398,7 +403,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.11...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.12...HEAD
+[0.3.12]: https://github.com/shahriyardx/mails/compare/v0.3.11...v0.3.12
 [0.3.11]: https://github.com/shahriyardx/mails/compare/v0.3.10...v0.3.11
 [0.3.10]: https://github.com/shahriyardx/mails/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/shahriyardx/mails/compare/v0.3.8...v0.3.9
