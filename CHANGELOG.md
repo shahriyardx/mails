@@ -6,6 +6,10 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.13] - 2026-12-13
+
+Upgrading: deploy `mails:0.3.13`. Nothing to configure.
+
 ### Fixed
 
 - A conversation with one message in Spam and a reply in the Inbox had no
@@ -409,7 +413,8 @@ First release of Mails, the Go rewrite.
   subdomains, live updates that stopped after an error, and more. Every fix
   has a test.
 
-[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.12...HEAD
+[Unreleased]: https://github.com/shahriyardx/mails/compare/v0.3.13...HEAD
+[0.3.13]: https://github.com/shahriyardx/mails/compare/v0.3.12...v0.3.13
 [0.3.12]: https://github.com/shahriyardx/mails/compare/v0.3.11...v0.3.12
 [0.3.11]: https://github.com/shahriyardx/mails/compare/v0.3.10...v0.3.11
 [0.3.10]: https://github.com/shahriyardx/mails/compare/v0.3.9...v0.3.10
