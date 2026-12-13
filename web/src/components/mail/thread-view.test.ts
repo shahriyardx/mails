@@ -53,7 +53,8 @@ vi.mock("./snooze-menu", () => ({
     return null;
   },
 }));
-vi.mock("./use-thread-actions", () => ({
+vi.mock("./use-thread-actions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./use-thread-actions")>()),
   useThreadActions: () => ({ purge, ...actions }),
   movableFolder: () => undefined,
 }));

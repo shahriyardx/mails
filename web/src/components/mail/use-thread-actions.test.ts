@@ -18,7 +18,7 @@ vi.mock("@/lib/api", () => ({
   useRestoreThreads: () => useMutation({ mutationFn: pending }),
 }));
 
-const { useThreadActions } = await import("./use-thread-actions");
+const { moveTargets, useThreadActions } = await import("./use-thread-actions");
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -52,5 +52,24 @@ describe("useThreadActions", () => {
     expect(toast).toHaveBeenCalledTimes(2);
     expect(toast.mock.calls[0]![1]).toMatchObject({ action: { label: "Undo" } });
     expect(toast.error.mock.calls).toEqual([["first failed"], ["second failed"]]);
+  });
+});
+
+describe("moveTargets", () => {
+  it.each([
+    [["inbox"], ["archive", "spam"]],
+    [["spam"], ["inbox", "archive"]],
+    // Mixed: Report spam and Move to inbox both still apply to the whole thread.
+    [
+      ["spam", "inbox"],
+      ["inbox", "archive", "spam"],
+    ],
+    [
+      ["inbox", "inbox"],
+      ["archive", "spam"],
+    ],
+    [[], ["inbox", "archive", "spam"]],
+  ])("%j", (folders, want) => {
+    expect(moveTargets(folders)).toEqual(want);
   });
 });

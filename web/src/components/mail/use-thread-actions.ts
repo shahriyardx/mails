@@ -87,6 +87,18 @@ export function useThreadActions() {
   };
 }
 
+/**
+ * The folders a conversation can still be moved to from its More menu. A
+ * folder is left out only when every message is already there: a thread
+ * whose first message went to Spam and whose reply reached the Inbox can
+ * still be reported (or moved to the Inbox) as a whole.
+ */
+export function moveTargets(folders: string[]): ("inbox" | "archive" | "spam")[] {
+  return (["inbox", "archive", "spam"] as const).filter(
+    (f) => !(folders.length > 0 && folders.every((x) => x === f)),
+  );
+}
+
 /** Where Undo sends an archived or trashed thread back to. */
 export function movableFolder(folder: string): Folder | undefined {
   return folder === "inbox" || folder === "archive" || folder === "spam" ? folder : undefined;

@@ -41,7 +41,7 @@ import { EmailFrame } from "./email-frame";
 import { LabelMenu } from "./label-menu";
 import { SnoozeDialog, SnoozeMenu } from "./snooze-menu";
 import { useConversationNav, useReadingKeys } from "./use-conversation-nav";
-import { movableFolder, useThreadActions } from "./use-thread-actions";
+import { movableFolder, moveTargets, useThreadActions } from "./use-thread-actions";
 
 type ReplyMode = "reply" | "replyAll" | "forward";
 
@@ -400,13 +400,11 @@ function Conversation({
                     >
                       Mark unread
                     </DropdownMenuItem>
-                    {(["inbox", "archive", "spam"] as const)
-                      .filter((f) => !thread.folders.includes(f))
-                      .map((f) => (
-                        <DropdownMenuItem key={f} icon={FOLDER_ICON[f]} onClick={() => move(f)}>
-                          {f === "spam" ? "Report spam" : `Move to ${f}`}
-                        </DropdownMenuItem>
-                      ))}
+                    {moveTargets(thread.folders).map((f) => (
+                      <DropdownMenuItem key={f} icon={FOLDER_ICON[f]} onClick={() => move(f)}>
+                        {f === "spam" ? "Report spam" : `Move to ${f}`}
+                      </DropdownMenuItem>
+                    ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>

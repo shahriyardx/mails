@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A conversation with one message in Spam and a reply in the Inbox had no
+  **Report spam** or **Move to inbox** in its More menu. A move is now left
+  out only when every message is already in that folder.
+
 ## [0.3.12] - 2026-12-12
 
 Upgrading: deploy `mails:0.3.12`. Nothing to configure; the database
