@@ -140,7 +140,8 @@ Spam, whatever Rspamd or your filters say. It works without Rspamd too.
 - Only the exact address is blocked, not the whole domain.
 - Your own mailboxes are never blocked, so mail to yourself always arrives.
 - A move to Spam through the API (`PATCH /api/v1/threads`) blocks the same
-  way.
+  way, but only with a key that reaches every mailbox. The block list
+  covers all mailboxes, so a key limited to some of them cannot change it.
 
 ## Why a message is in Spam
 

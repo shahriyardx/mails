@@ -73,8 +73,14 @@ func (s *Service) ChangeThreads(ctx context.Context, allowed, ids []string, c Th
 					return err
 				}
 			}
-			if err := blockSenders(ctx, tx, changed, *c.Folder); err != nil {
-				return err
+			// The block list covers every mailbox, so only a caller that
+			// reaches every mailbox (the owner, an unrestricted key) changes
+			// it: a key limited to one mailbox must not send another
+			// mailbox's mail to Spam.
+			if allowed == nil {
+				if err := blockSenders(ctx, tx, changed, *c.Folder); err != nil {
+					return err
+				}
 			}
 			if err := move(ctx, tx, changed, *c.Folder); err != nil {
 				return err

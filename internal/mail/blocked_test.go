@@ -127,3 +127,32 @@ func TestUnblockRoute(t *testing.T) {
 		t.Fatalf("blocked = %v", got)
 	}
 }
+
+func TestRestrictedCallerCannotChangeBlockList(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	// A key limited to mbx_1 reports spam there: the block list is shared by
+	// every mailbox, so it stays as it was.
+	thr := e.receive(t, "one@a.test", "pest@x.test", "buy now")
+	if _, err := e.s.ChangeThreads(ctx, []string{"mbx_1"}, []string{thr}, mail.ThreadChange{Folder: ptr("spam")}); err != nil {
+		t.Fatal(err)
+	}
+	if got := blocked(t, e); len(got) != 0 {
+		t.Fatalf("restricted caller blocked: %v", got)
+	}
+	e.receive(t, "two@a.test", "pest@x.test", "buy now too")
+	if f := e.folderOf(t, "pest@x.test"); f != "inbox" {
+		t.Errorf("other mailbox's mail in %s", f)
+	}
+
+	// Nor can it unblock what the owner blocked.
+	if _, err := e.s.ChangeThreads(ctx, nil, []string{thr}, mail.ThreadChange{Folder: ptr("spam")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.s.ChangeThreads(ctx, []string{"mbx_1"}, []string{thr}, mail.ThreadChange{Folder: ptr("inbox")}); err != nil {
+		t.Fatal(err)
+	}
+	if got := blocked(t, e); len(got) != 1 {
+		t.Fatalf("restricted caller unblocked: %v", got)
+	}
+}
