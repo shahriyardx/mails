@@ -27,11 +27,16 @@ export function useThreadActions() {
     move(ids: string[], folder: Folder, from?: Folder) {
       change.mutateAsync({ ids, change: { folder } }).then(
         () =>
-          toast(`${count(ids)} moved to ${FOLDER_META[folder].label}`, {
-            action: from
-              ? { label: "Undo", onClick: () => change.mutate({ ids, change: { folder: from } }) }
-              : undefined,
-          }),
+          toast(
+            folder === "spam"
+              ? `${count(ids)} reported. New mail from the sender goes to Spam`
+              : `${count(ids)} moved to ${FOLDER_META[folder].label}`,
+            {
+              action: from
+                ? { label: "Undo", onClick: () => change.mutate({ ids, change: { folder: from } }) }
+                : undefined,
+            },
+          ),
         fail,
       );
     },

@@ -72,6 +72,14 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     load: () => import("./filters"),
   },
   {
+    path: "blocked-senders",
+    title: "Blocked senders",
+    description: "Their new mail goes straight to Spam.",
+    icon: "report",
+    group: "Mail",
+    load: () => import("./blocked-senders"),
+  },
+  {
     path: "notifications",
     title: "Notifications",
     description: "New mail alerts on this device.",
@@ -160,3 +168,9 @@ export const SETTINGS_PAGES: SettingsPage[] = [
     load: () => import("./setup"),
   },
 ];
+
+/** Whether pathname is this settings page or below it: "blocked" is not "blocked-senders". */
+export function onPage(pathname: string, path: string) {
+  const base = `/settings/${path}`;
+  return pathname === base || pathname.startsWith(`${base}/`);
+}

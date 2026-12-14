@@ -24,6 +24,7 @@ import type {
   ApiKeyList,
   Attachment,
   AuthStatus,
+  BlockedSender,
   Contact,
   Counts,
   DeliveryFilter,
@@ -564,6 +565,7 @@ export const settingsKeys = {
   suppressions: (q?: string) =>
     q === undefined ? (["suppressions"] as const) : (["suppressions", q] as const),
   push: ["push"] as const,
+  blockedSenders: ["blocked-senders"] as const,
 };
 
 function invalidate(client: QueryClient, ...queryKeys: QueryKey[]) {
@@ -936,6 +938,23 @@ export function useUnblockAddress() {
   return useMutation({
     mutationFn: (id: string) => api(`/api/app/suppressions/${id}`, { method: "DELETE" }),
     onSettled: () => invalidate(client, settingsKeys.suppressions()),
+  });
+}
+
+/** Senders whose new mail goes straight to Spam (Report spam adds them). */
+export function useBlockedSenders() {
+  return useQuery({
+    queryKey: settingsKeys.blockedSenders,
+    queryFn: ({ signal }) => api<Page<BlockedSender>>("/api/app/blocked-senders", { signal }),
+  });
+}
+
+export function useUnblockSender() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (address: string) =>
+      api(`/api/app/blocked-senders/${encodeURIComponent(address)}`, { method: "DELETE" }),
+    onSettled: () => invalidate(client, settingsKeys.blockedSenders),
   });
 }
 

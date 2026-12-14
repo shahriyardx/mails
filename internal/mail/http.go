@@ -246,6 +246,26 @@ func Routes(s *Service) http.Handler {
 		httpx.JSON(w, 200, m)
 		return nil
 	})
+	h("GET", "/blocked-senders", func(w http.ResponseWriter, r *http.Request) error {
+		list, err := s.ListBlocked(r.Context())
+		if err != nil {
+			return err
+		}
+		httpx.JSON(w, 200, page.Of(list))
+		return nil
+	})
+	h("DELETE", "/blocked-senders/{address}", func(w http.ResponseWriter, r *http.Request) error {
+		// The dashboard encodes the @; chi leaves the segment as sent.
+		address, err := url.PathUnescape(chi.URLParam(r, "address"))
+		if err != nil {
+			return httpx.Invalid("address", "Not an address")
+		}
+		if err := s.Unblock(r.Context(), address); err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	})
 	h("GET", "/messages/{id}/raw", func(w http.ResponseWriter, r *http.Request) error {
 		obj, err := s.Raw(r.Context(), nil, chi.URLParam(r, "id"))
 		if err != nil {

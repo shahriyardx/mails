@@ -73,6 +73,9 @@ func (s *Service) ChangeThreads(ctx context.Context, allowed, ids []string, c Th
 					return err
 				}
 			}
+			if err := blockSenders(ctx, tx, changed, *c.Folder); err != nil {
+				return err
+			}
 			if err := move(ctx, tx, changed, *c.Folder); err != nil {
 				return err
 			}

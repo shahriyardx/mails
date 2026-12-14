@@ -99,10 +99,10 @@ about 300 MB of memory, Redis a few MB. In compose, Redis is capped at
 The learning part needs at least 30 spam and 30 good messages before it
 starts to count. Until then the other rules still work.
 
-| You do | Rspamd learns |
+| You do | What happens |
 | --- | --- |
-| **Report spam** (move to Spam) | Those messages are spam |
-| Move out of Spam to Inbox or Archive | Those messages are not spam |
+| **Report spam** (move to Spam) | Rspamd learns they are spam. The sender is blocked |
+| Move out of Spam to Inbox or Archive | Rspamd learns they are not spam. The sender is unblocked |
 | Delete, archive from the Inbox, anything else | Nothing |
 
 Filters that move mail to Spam teach nothing. They are your rule, not a
@@ -127,6 +127,20 @@ cron line works:
 ```
 0 4 * * * docker compose --profile app run --rm --no-deps mails spam-train --older-than=72h
 ```
+
+## Blocked senders
+
+**Report spam** also blocks the sender. Their new mail goes straight to
+Spam, whatever Rspamd or your filters say. It works without Rspamd too.
+
+- **Not spam** unblocks them: move one of their messages out of Spam to
+  the Inbox or Archive. **Undo** on the Report spam notice does the same.
+- **Settings → Blocked senders** lists everyone blocked, with an Unblock
+  button for each.
+- Only the exact address is blocked, not the whole domain.
+- Your own mailboxes are never blocked, so mail to yourself always arrives.
+- A move to Spam through the API (`PATCH /api/v1/threads`) blocks the same
+  way.
 
 ## Why a message is in Spam
 

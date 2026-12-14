@@ -605,6 +605,12 @@ export interface Filter {
 export type FilterInput = Omit<Filter, "id" | "created_at">;
 
 /** delivery.Suppression: a blocked address. */
+/** A sender whose new mail goes straight to Spam. */
+export interface BlockedSender {
+  address: string;
+  created_at: string;
+}
+
 export interface Suppression {
   object: "suppression";
   id: string;

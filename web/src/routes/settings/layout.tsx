@@ -10,7 +10,7 @@ import {
   SidebarFrame,
 } from "@/components/mail/sidebar";
 import { useDocumentTitle } from "@/lib/title";
-import { SETTINGS_PAGES } from "./pages";
+import { onPage, SETTINGS_PAGES } from "./pages";
 import { PageActionSlot } from "./parts";
 
 const GROUPS = [...new Set(SETTINGS_PAGES.map((p) => p.group))];
@@ -24,7 +24,7 @@ export function Component() {
   const [navOpen, setNavOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const { pathname } = useLocation();
-  const current = SETTINGS_PAGES.find((p) => pathname.startsWith(`/settings/${p.path}`));
+  const current = SETTINGS_PAGES.find((p) => onPage(pathname, p.path));
   useDocumentTitle(current?.title ?? "Settings");
 
   return (
@@ -102,7 +102,7 @@ function Nav({ pathname, onNavigate }: { pathname: string; onNavigate?: () => vo
               <li key={page.path}>
                 <NavRow
                   to={`/settings/${page.path}`}
-                  active={pathname.startsWith(`/settings/${page.path}`)}
+                  active={onPage(pathname, page.path)}
                   onClick={onNavigate}
                   icon={page.icon}
                 >

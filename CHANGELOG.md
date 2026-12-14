@@ -6,6 +6,18 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Report spam blocks the sender.** Their new mail goes straight to Spam,
+  past Rspamd and filters. Not spam (or Undo) unblocks them, and
+  **Settings → Blocked senders** lists them with an Unblock button. New
+  `GET /api/app/blocked-senders` and `DELETE /api/app/blocked-senders/{address}`.
+
+### Fixed
+
+- Settings: opening a page whose name starts like another's (Blocked
+  senders, Blocked addresses) no longer highlights both in the sidebar.
+
 ## [0.3.13] - 2026-12-13
 
 Upgrading: deploy `mails:0.3.13`. Nothing to configure.

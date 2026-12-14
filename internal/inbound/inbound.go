@@ -67,6 +67,8 @@ type Payload struct {
 	// headers, read from the raw message (see readListHeaders).
 	listUnsubscribe     *string
 	listUnsubscribePost bool
+	// blocked: the owner reported this sender as spam (mail.IsBlocked).
+	blocked bool
 }
 
 // Attachment is a file the worker already put in R2.
@@ -136,6 +138,11 @@ func (s *Service) Ingest(ctx context.Context, p *Payload, files []Attachment) (R
 	p.From.Address = strings.ToLower(strings.TrimSpace(p.From.Address))
 	s.classify(ctx, p, recipients)
 	s.readListHeaders(ctx, p)
+	blocked, err := mail.IsBlocked(ctx, s.DB, p.From.Address)
+	if err != nil {
+		return Result{}, err
+	}
+	p.blocked = blocked
 
 	var res Result
 	var delivered []string
@@ -396,6 +403,10 @@ func (s *Service) store(ctx context.Context, box *mailboxRow, deliveredTo string
 		act, err := applyFilters(ctx, tx, p, folder)
 		if err != nil {
 			return err
+		}
+		// A blocked sender's mail goes to Spam whatever the filters say.
+		if p.blocked {
+			act.folder = "spam"
 		}
 		r.Folder = act.folder
 
